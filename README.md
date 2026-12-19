@@ -15,9 +15,10 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - The Geometry Dash main menu has a `MyAI` button.
 - The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
-- **No Death Effect** is the first experimental gameplay option. Its toggle is saved using Geode saved values, and its hook suppresses the player's death-effect method while leaving normal death and level logic intact.
+- **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
+- **Hide Attempts / Progress** is an experimental visual option. Its saved toggle hides the attempt and percentage labels after each PlayLayer update; it does not change level progress or completion.
 
-The No Death Effect hook and the UI have not yet been verified in a live game session. It is marked **Experimental** until that test is completed. All other listed features remain unavailable.
+The two experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

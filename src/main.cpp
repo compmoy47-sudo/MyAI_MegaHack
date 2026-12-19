@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 
@@ -50,6 +51,7 @@ protected:
     Label* m_categoryLabel = nullptr;
     Label* m_featureList = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -142,6 +144,32 @@ protected:
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
     }
 
+    void updateHideAttemptsToggle() {
+        if (m_hideAttemptsToggle) {
+            m_buttonMenu->removeChild(m_hideAttemptsToggle, true);
+            m_hideAttemptsToggle = nullptr;
+        }
+
+        if (m_selectedCategory != 3) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-attempts-progress", false);
+        auto sprite = ButtonSprite::create(
+            enabled ? "HIDE ATTEMPTS: ON" : "HIDE ATTEMPTS: OFF"
+        );
+        if (!sprite) return;
+        sprite->setScale(.56f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(FeaturePopup::onToggleHideAttempts)
+        );
+        if (!toggle) return;
+
+        m_hideAttemptsToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -155,12 +183,20 @@ protected:
             m_featureList->setText(buildCategoryText(category));
         }
         updateNoDeathEffectToggle();
+        updateHideAttemptsToggle();
     }
 
     void onToggleNoDeathEffect(CCObject*) {
         const bool currentlyEnabled =
             Mod::get()->getSavedValue<bool>("no-death-effect", false);
         Mod::get()->setSavedValue<bool>("no-death-effect", !currentlyEnabled);
+        updateCategory();
+    }
+
+    void onToggleHideAttempts(CCObject*) {
+        const bool currentlyEnabled =
+            Mod::get()->getSavedValue<bool>("hide-attempts-progress", false);
+        Mod::get()->setSavedValue<bool>("hide-attempts-progress", !currentlyEnabled);
         updateCategory();
     }
 
@@ -195,6 +231,23 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         }
 
         PlayerObject::playDeathEffect();
+    }
+};
+
+class $modify(MyAI_PlayLayer, PlayLayer) {
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
+        if (!Mod::get()->getSavedValue<bool>("hide-attempts-progress", false)) {
+            return;
+        }
+
+        if (m_attemptLabel) {
+            m_attemptLabel->setVisible(false);
+        }
+        if (m_percentageLabel) {
+            m_percentageLabel->setVisible(false);
+        }
     }
 };
 
