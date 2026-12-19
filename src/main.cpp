@@ -3743,6 +3743,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         std::array<bool, 9> glowLayersWasVisible{};
         bool pauseButtonHiddenByMod = false;
         bool pauseButtonWasVisible = true;
+        bool forceVisibilityStateInitialized = false;
+        bool forceVisibilityWasEnabled = false;
     };
 
     void syncNodeVisibility(
@@ -3851,12 +3853,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             );
         }
 
-        if (m_objects) {
-            const auto objectCount = m_objects->count();
-            for (unsigned int i = 0; i < objectCount; ++i) {
-                auto* object = typeinfo_cast<GameObject*>(m_objects->objectAtIndex(i));
-                if (object) static_cast<MyAI_GameObject*>(object)->syncForceVisibility();
+        const bool forceVisibilityEnabled =
+            Mod::get()->getSavedValue<bool>("force-visibility", false);
+        if (!m_fields->forceVisibilityStateInitialized ||
+            m_fields->forceVisibilityWasEnabled != forceVisibilityEnabled) {
+            if (m_objects) {
+                const auto objectCount = m_objects->count();
+                for (unsigned int i = 0; i < objectCount; ++i) {
+                    auto* object = typeinfo_cast<GameObject*>(m_objects->objectAtIndex(i));
+                    if (object) static_cast<MyAI_GameObject*>(object)->syncForceVisibility();
+                }
             }
+
+            m_fields->forceVisibilityStateInitialized = true;
+            m_fields->forceVisibilityWasEnabled = forceVisibilityEnabled;
         }
         if (auto* ui = UILayer::get(); ui && ui->m_pauseBtn) {
             const bool hidePause = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
