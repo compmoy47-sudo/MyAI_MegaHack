@@ -248,7 +248,7 @@ namespace {
 
         if (key == "speedhack") {
             int value = mod->getSavedValue<int>("speed-level", 0);
-            mod->setSavedValue<int>("speed-level", (value + 1) % 5);
+            mod->setSavedValue<int>("speed-level", (value + 1) % 7);
             return;
         }
         if (key == "instant-complete") {
@@ -1483,19 +1483,21 @@ protected:
 
     int getSpeedLevel() {
         int level = Mod::get()->getSavedValue<int>("speed-level", 0);
-        if (level < 0 || level > 4) level = 0;
+        if (level < 0 || level > 6) level = 0;
         return level;
     }
 
     const char* speedLevelLabel(int level) {
         static constexpr const char* labels[] = {
             "SPEED: 1.0X",
+            "SPEED: 0.5X",
+            "SPEED: 0.75X",
             "SPEED: 1.25X",
             "SPEED: 1.5X",
             "SPEED: 2.0X",
             "SPEED: 3.0X"
         };
-        if (level < 0 || level > 4) level = 0;
+        if (level < 0 || level > 6) level = 0;
         return labels[level];
     }
 
@@ -2491,7 +2493,7 @@ protected:
     }
 
     void onCycleSpeed(CCObject*) {
-        const int nextLevel = (getSpeedLevel() + 1) % 5;
+        const int nextLevel = (getSpeedLevel() + 1) % 7;
         Mod::get()->setSavedValue<int>("speed-level", nextLevel);
         updateCategory();
     }
@@ -2895,11 +2897,11 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
     void update(float dt) {
         static constexpr float SPEED_FACTORS[] = {
-            1.0f, 1.25f, 1.5f, 2.0f, 3.0f
+            1.0f, 0.5f, 0.75f, 1.25f, 1.5f, 2.0f, 3.0f
         };
 
         int speedLevel = Mod::get()->getSavedValue<int>("speed-level", 0);
-        if (speedLevel < 0 || speedLevel > 4) speedLevel = 0;
+        if (speedLevel < 0 || speedLevel > 6) speedLevel = 0;
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;

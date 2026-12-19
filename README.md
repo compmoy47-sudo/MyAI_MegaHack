@@ -16,7 +16,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - The in-game window uses seven cheat categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, MISC, and TRIGGERS. It can be opened from the main menu or the in-level pause screen. The new SETTINGS button opens a separate system panel.
 - **Search** filters the full catalogue by feature name, ID, category or description.
 - **System settings** include English/Russian labels, dark/light theme, accent palette, font selection, menu scale, background opacity, animation-speed preference, inline feature descriptions, Stream Proof, Hide Menu, manual/automatic Safe Mode and a local ruleset indicator.
-- **Profiles** save and restore 69 boolean feature toggles plus speed, auto-clicker rate, player scale and opacity across three named slots.
+- **Profiles** save and restore the implemented boolean feature toggles plus speed, auto-clicker rate, player scale and opacity across three named slots.
 - **Keybinds** support keyboard bindings for common player/gameplay/BOT actions, including a lock that disables bound hotkeys. F10 restores the launcher when it is hidden. Mouse-button binding is not implemented yet.
 - **Status HUD** can show FPS, CPS, session time and a colored local cheat indicator. The indicator is a local heuristic and does not certify compliance with any leaderboard policy.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
@@ -66,7 +66,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
 - **Disable Triggers** is an experimental gameplay option in MISC. It blocks trigger activation caused by player contact and can make levels unplayable; it is off by default.
 - **Hide Level Objects** is an experimental MISC visual option. It hides the regular and shader object layers while preserving and restoring their prior visibility.
-- **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
+- **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
