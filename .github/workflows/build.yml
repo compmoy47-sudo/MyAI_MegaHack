@@ -22,7 +22,7 @@ jobs:
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: win
+          target: Win64
           sdk: given
           build-config: Release
 
