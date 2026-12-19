@@ -15,6 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <limits>
+#include <utility>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -2124,13 +2126,16 @@ protected:
     }
 
     void updateReplayControls() {
-        for (auto*& button : {
-            m_macroRecordButton, m_macroStopButton, m_macroSaveButton,
-            m_macroLoadButton, m_macroPlayButton
-        }) {
+        auto clearButton = [this](CCMenuItemSpriteExtra*& button) {
             if (button) m_buttonMenu->removeChild(button, true);
             button = nullptr;
-        }
+        };
+        clearButton(m_macroRecordButton);
+        clearButton(m_macroStopButton);
+        clearButton(m_macroSaveButton);
+        clearButton(m_macroLoadButton);
+        clearButton(m_macroPlayButton);
+
         if (m_selectedCategory != 4) return;
 
         auto addReplayButton = [this](const char* title, float y, SEL_MenuHandler handler,
