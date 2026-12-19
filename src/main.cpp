@@ -78,6 +78,7 @@ protected:
     CCMenuItemSpriteExtra* m_hideGroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideMiddlegroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -233,6 +234,27 @@ protected:
 
         m_autoRetryToggle = toggle;
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -106.f});
+    }
+
+    void updateNoOrbsToggle() {
+        if (m_noOrbsToggle) {
+            m_buttonMenu->removeChild(m_noOrbsToggle, true);
+            m_noOrbsToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-orbs", false);
+        auto sprite = ButtonSprite::create(enabled ? "NO ORBS: ON" : "NO ORBS: OFF");
+        if (!sprite) return;
+        sprite->setScale(.5f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleNoOrbs)
+        );
+        if (!toggle) return;
+
+        m_noOrbsToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -248.f});
     }
 
     void updateNoReverseToggle() {
@@ -864,6 +886,7 @@ protected:
         updateDisableShakeToggle();
         updateAutoRetryToggle();
         updateAutoCheckpointToggle();
+        updateNoOrbsToggle();
         updateNoReverseToggle();
         updateNoCameraRotationToggle();
         updateNoDualModeToggle();
@@ -943,6 +966,12 @@ protected:
     void onToggleNoDualMode(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-dual-mode", false);
         Mod::get()->setSavedValue<bool>("no-dual-mode", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoOrbs(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-orbs", false);
+        Mod::get()->setSavedValue<bool>("no-orbs", !enabled);
         updateCategory();
     }
 
@@ -1433,6 +1462,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         }
 
         GJBaseGameLayer::updateZoom(zoom, duration, easing, rate, uniqueID, controlID);
+    }
+
+    void playerTouchedRing(PlayerObject* player, RingObject* ring) {
+        if (Mod::get()->getSavedValue<bool>("no-orbs", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::playerTouchedRing(player, ring);
     }
 
     void toggleDualMode(GameObject* object, bool dual, PlayerObject* player, bool noEffects) {

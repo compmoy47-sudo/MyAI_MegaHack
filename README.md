@@ -40,6 +40,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Reverse** is an experimental gameplay option. It blocks reverse-direction trigger calls while enabled.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.
 - **No Dual Mode** is an experimental gameplay option. It blocks dual-mode activation while allowing the game to turn dual mode off.
+- **No Orbs** is an experimental gameplay option. It blocks ring activation through the player's ring-contact handler.
 - **Auto Clicker** is an experimental BOT option. It sends jump-button down/up events at selectable 5, 10, 15, 20 or 30 CPS and releases the button on death, pause, freeze or disable.
 - **Hold Jump** is an experimental BOT option. It suppresses the physical jump-release event after a jump press and releases the held state when disabled or when the active attempt pauses or ends.
 - **Quick Restart** is an experimental MISC action. It closes the MyAI window and calls the active PlayLayer reset method.
@@ -48,7 +49,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The thirty-four experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The thirty-five experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 
