@@ -22,7 +22,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
 - **Safe Mode** blocks the active PlayLayer completion method; the level does not complete or reward progress through that path while Safe Mode is active.
-- **Auto Safe Mode** automatically activates that completion block when a MyAI gameplay or visual cheat is enabled.
+- **Auto Safe Mode** automatically activates that completion block when a MyAI gameplay or visual cheat is enabled, including the Instant Complete action.
 - **FPS Counter**, **CPS Counter** and **Cheat Indicator** are experimental status widgets. They display live FPS/input rate and a local SAFE/VISUAL/CHEATS heuristic; Stream Proof hides the widgets.
 - **Hide Attempts / Progress**, **Hide Attempt Label** and **Hide Percentage Label** are experimental visual options. Each hides its selected HUD label(s) and restores prior visibility when disabled.
 - **Hide Progress Bar** and **Hide Progress Fill** are experimental visual options. They hide the whole bar or only its fill and restore prior visibility when disabled.

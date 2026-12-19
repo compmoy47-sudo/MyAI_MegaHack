@@ -239,7 +239,8 @@ namespace {
     }
 
     bool hasAnyCheatEnabled() {
-        return hasGameplayCheatEnabled() || hasVisualCheatEnabled();
+        return hasGameplayCheatEnabled() || hasVisualCheatEnabled() ||
+            Mod::get()->getSavedValue<bool>("instant-complete-active", false);
     }
 
     bool isSafeModeActive() {
@@ -258,7 +259,9 @@ namespace {
             return;
         }
         if (key == "instant-complete") {
+            mod->setSavedValue<bool>("instant-complete-active", true);
             if (auto* layer = PlayLayer::get()) layer->levelComplete();
+            mod->setSavedValue<bool>("instant-complete-active", false);
             return;
         }
         if (key == "quick-restart") {
@@ -2409,9 +2412,11 @@ protected:
     }
 
     void onInstantComplete(CCObject*) {
+        Mod::get()->setSavedValue<bool>("instant-complete-active", true);
         if (auto* layer = PlayLayer::get()) {
             layer->levelComplete();
         }
+        Mod::get()->setSavedValue<bool>("instant-complete-active", false);
     }
 
     void onToggleHideAttemptLabel(CCObject*) {
