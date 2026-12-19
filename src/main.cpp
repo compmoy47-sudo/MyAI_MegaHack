@@ -54,6 +54,7 @@ protected:
     Label* m_featureList = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableShakeToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noMirrorToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
@@ -148,7 +149,7 @@ protected:
         if (!toggle) return;
 
         m_noDeathEffectToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -92.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -70.f});
     }
 
     void updateDisableShakeToggle() {
@@ -172,7 +173,28 @@ protected:
         if (!toggle) return;
 
         m_disableShakeToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -119.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -96.f});
+    }
+
+    void updateNoMirrorToggle() {
+        if (m_noMirrorToggle) {
+            m_buttonMenu->removeChild(m_noMirrorToggle, true);
+            m_noMirrorToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-mirror", false);
+        auto sprite = ButtonSprite::create(enabled ? "NO MIRROR: ON" : "NO MIRROR: OFF");
+        if (!sprite) return;
+        sprite->setScale(.52f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleNoMirror)
+        );
+        if (!toggle) return;
+
+        m_noMirrorToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -122.f});
     }
 
     void updateHideAttemptsToggle() {
@@ -198,7 +220,7 @@ protected:
         if (!toggle) return;
 
         m_hideAttemptsToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -82.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -75.f});
     }
 
     void updateVisualToggles() {
@@ -221,7 +243,7 @@ protected:
             );
             if (button) {
                 m_noTrailToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -108.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -100.f});
             }
         }
 
@@ -234,7 +256,7 @@ protected:
             );
             if (button) {
                 m_noParticlesToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -134.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -125.f});
             }
         }
     }
@@ -316,6 +338,7 @@ protected:
         }
         updateNoDeathEffectToggle();
         updateDisableShakeToggle();
+        updateNoMirrorToggle();
         updatePlayerToggles();
         updateHideAttemptsToggle();
         updateVisualToggles();
@@ -336,6 +359,12 @@ protected:
     void onToggleNoParticles(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-particles", false);
         Mod::get()->setSavedValue<bool>("disable-player-particles", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoMirror(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-mirror", false);
+        Mod::get()->setSavedValue<bool>("no-mirror", !enabled);
         updateCategory();
     }
 
@@ -449,6 +478,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(MyAI_PlayLayer, PlayLayer) {
+    void toggleFlipped(bool flip, bool noEffects) {
+        if (Mod::get()->getSavedValue<bool>("no-mirror", false)) {
+            return;
+        }
+
+        PlayLayer::toggleFlipped(flip, noEffects);
+    }
+
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSavedValue<bool>("noclip", false) &&
             player && !m_levelEndAnimationStarted) {

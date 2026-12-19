@@ -25,6 +25,7 @@ namespace myai {
         add("player.freeze", "PLAYER", "Freeze Player", "Pause player simulation.");
         add("player.reverse", "PLAYER", "Reverse Gameplay", "Reverse gameplay direction.");
         add("player.mirror", "PLAYER", "Mirror Mode", "Mirror the gameplay view and controls.");
+        add("player.no-mirror", "PLAYER", "No Mirror", "Block gameplay mirror toggles.", ModuleState::Experimental);
         add("player.gravity", "PLAYER", "Gravity", "Adjust player gravity.");
         add("player.scale", "PLAYER", "Player Scale", "Adjust player size.");
         add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.");
