@@ -33,6 +33,8 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Hide On-Screen Controls** is an experimental visual option. It hides the touch input layer and restores its previous visibility when disabled; it does not block keyboard input.
 - **Disable Player Trail** is an experimental visual option. It suppresses trail activation and deactivates the current player streak while enabled.
 - **No Wave Trail** is an experimental visual option. It suppresses the player's streak only while its Wave-mode flag is active; other modes retain their trail.
+- **No Wave Pulse** is an experimental visual option. It sets the Wave trail's pulse size to zero and restores the previous size when disabled.
+- **Solid Wave Trail** is an experimental visual option. It sets the Wave trail's solid-render flag and restores the original value when disabled.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
 - **Disable Spider Dash FX** is an experimental visual option. It suppresses the spider dash visual effect without changing the dash movement.
@@ -85,7 +87,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **117 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **119 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 

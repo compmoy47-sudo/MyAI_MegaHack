@@ -226,7 +226,7 @@ namespace {
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
         "no-shaders", "no-player-glow", "no-particles", "no-glow",
-        "no-wave-trail",
+        "no-wave-trail", "no-wave-pulse", "solid-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "icon-bypass",
         "show-best-run", "show-attempt-counter", "show-custom-text",
@@ -1204,6 +1204,8 @@ protected:
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noWaveTrailToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noWavePulseToggle = nullptr;
+    CCMenuItemSpriteExtra* m_solidWaveTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
@@ -1237,19 +1239,19 @@ protected:
     }
 
     bool init() override {
-        if (!Popup::init(460.f, 720.f)) {
+        if (!Popup::init(460.f, 920.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        m_panelBackground = CCLayerColor::create(getPanelColor(), 460.f, 720.f);
+        m_panelBackground = CCLayerColor::create(getPanelColor(), 460.f, 920.f);
         if (!m_panelBackground) return false;
         m_mainLayer->addChildAtPosition(m_panelBackground, Anchor::Center);
         m_panelBackground->setZOrder(-2);
 
-        m_sidebarBackground = CCLayerColor::create(getSidebarColor(), 126.f, 668.f);
+        m_sidebarBackground = CCLayerColor::create(getSidebarColor(), 126.f, 868.f);
         if (!m_sidebarBackground) return false;
         m_mainLayer->addChildAtPosition(m_sidebarBackground, Anchor::Left, {63.f, -8.f});
         m_sidebarBackground->setZOrder(-1);
@@ -1633,6 +1635,14 @@ protected:
             m_buttonMenu->removeChild(m_noWaveTrailToggle, true);
             m_noWaveTrailToggle = nullptr;
         }
+        if (m_noWavePulseToggle) {
+            m_buttonMenu->removeChild(m_noWavePulseToggle, true);
+            m_noWavePulseToggle = nullptr;
+        }
+        if (m_solidWaveTrailToggle) {
+            m_buttonMenu->removeChild(m_solidWaveTrailToggle, true);
+            m_solidWaveTrailToggle = nullptr;
+        }
         if (m_noParticlesToggle) {
             m_buttonMenu->removeChild(m_noParticlesToggle, true);
             m_noParticlesToggle = nullptr;
@@ -1707,6 +1717,32 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -108.f});
             }
         }
+        const bool noWavePulse = Mod::get()->getSavedValue<bool>("no-wave-pulse", false);
+        auto pulseSprite = ButtonSprite::create(noWavePulse ? "WAVE PULSE: OFF" : "WAVE PULSE: ON");
+        if (pulseSprite) {
+            pulseSprite->setScale(.46f);
+            auto button = CCMenuItemSpriteExtra::create(
+                pulseSprite, this, menu_selector(FeaturePopup::onToggleNoWavePulse)
+            );
+            if (button) {
+                m_noWavePulseToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -420.f});
+            }
+        }
+
+        const bool solidWave = Mod::get()->getSavedValue<bool>("solid-wave-trail", false);
+        auto solidSprite = ButtonSprite::create(solidWave ? "SOLID WAVE: ON" : "SOLID WAVE: OFF");
+        if (solidSprite) {
+            solidSprite->setScale(.46f);
+            auto button = CCMenuItemSpriteExtra::create(
+                solidSprite, this, menu_selector(FeaturePopup::onToggleSolidWave)
+            );
+            if (button) {
+                m_solidWaveTrailToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -420.f});
+            }
+        }
+
         const bool noWaveTrail = Mod::get()->getSavedValue<bool>("no-wave-trail", false);
         auto waveSprite = ButtonSprite::create(noWaveTrail ? "WAVE TRAIL: OFF" : "WAVE TRAIL: ON");
         if (waveSprite) {
@@ -3190,6 +3226,18 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoWavePulse(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-wave-pulse", false);
+        Mod::get()->setSavedValue<bool>("no-wave-pulse", !enabled);
+        updateCategory();
+    }
+
+    void onToggleSolidWave(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("solid-wave-trail", false);
+        Mod::get()->setSavedValue<bool>("solid-wave-trail", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoWaveTrail(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-wave-trail", false);
         Mod::get()->setSavedValue<bool>("no-wave-trail", !enabled);
@@ -3361,6 +3409,38 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
             this->m_hasCustomGlowColor) {
             this->m_hasCustomGlowColor = false;
             PlayerObject::disableCustomGlowColor();
+        }
+        const bool noWavePulse = Mod::get()->getSavedValue<bool>("no-wave-pulse", false);
+        const bool solidWaveTrail = Mod::get()->getSavedValue<bool>("solid-wave-trail", false);
+
+        if (this->m_waveTrail) {
+            if (!m_fields->waveTrailSettingsCaptured ||
+                m_fields->capturedWaveTrail != this->m_waveTrail) {
+                m_fields->capturedWaveTrail = this->m_waveTrail;
+                m_fields->originalWavePulseSize = this->m_waveTrail->m_pulseSize;
+                m_fields->originalWaveSolid = this->m_waveTrail->m_isSolid;
+                m_fields->waveTrailSettingsCaptured = true;
+            }
+
+            if (noWavePulse) this->m_waveTrail->m_pulseSize = 0.f;
+            if (solidWaveTrail) this->m_waveTrail->m_isSolid = true;
+        } else if (m_fields->waveTrailSettingsCaptured) {
+            m_fields->waveTrailSettingsCaptured = false;
+            m_fields->capturedWaveTrail = nullptr;
+        }
+
+        if (m_fields->waveTrailSettingsCaptured && this->m_waveTrail) {
+            if (!noWavePulse) {
+                this->m_waveTrail->m_pulseSize = m_fields->originalWavePulseSize;
+            }
+            if (!solidWaveTrail) {
+                this->m_waveTrail->m_isSolid = m_fields->originalWaveSolid;
+            }
+
+            if (!noWavePulse && !solidWaveTrail) {
+                m_fields->waveTrailSettingsCaptured = false;
+                m_fields->capturedWaveTrail = nullptr;
+            }
         }
 
         static constexpr float SCALE_FACTORS[] = {
@@ -3566,6 +3646,10 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool uiLayerWasVisible = true;
         std::array<bool, 20> particleLayersHiddenByMod{};
         std::array<bool, 20> particleLayersWasVisible{};
+        HardStreak* capturedWaveTrail = nullptr;
+        float originalWavePulseSize = 0.f;
+        bool originalWaveSolid = false;
+        bool waveTrailSettingsCaptured = false;
         std::array<bool, 9> glowLayersHiddenByMod{};
         std::array<bool, 9> glowLayersWasVisible{};
     };
