@@ -90,6 +90,8 @@ namespace myai {
         add("misc.hide-background", "MISC", "Hide Background", "Hide and restore the level background.", ModuleState::Experimental);
         add("misc.hide-ground", "MISC", "Hide Ground", "Hide and restore both ground layers.", ModuleState::Experimental);
         add("misc.hide-middleground", "MISC", "Hide Middleground", "Hide and restore the middleground layer.", ModuleState::Experimental);
+        add("misc.show-hitboxes", "MISC", "Show Hitboxes", "Enable the built-in hitbox debug rendering.", ModuleState::Experimental);
+        add("misc.show-hitbox-trail", "MISC", "Show Hitbox Trail", "Enable the built-in hitbox trail rendering.", ModuleState::Experimental);
         add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 

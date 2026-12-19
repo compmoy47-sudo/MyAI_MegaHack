@@ -45,11 +45,12 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Hold Jump** is an experimental BOT option. It suppresses the physical jump-release event after a jump press and releases the held state when disabled or when the active attempt pauses or ends.
 - **Quick Restart** is an experimental MISC action. It closes the MyAI window and calls the active PlayLayer reset method.
 - **Hide Background**, **Hide Ground** and **Hide Middleground** are experimental MISC visual options. Each hides the corresponding level layer and restores the visibility it observed before hiding.
+- **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
 - **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The thirty-five experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The thirty-seven experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

@@ -77,6 +77,8 @@ protected:
     CCMenuItemSpriteExtra* m_hideBackgroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideGroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideMiddlegroundToggle = nullptr;
+    CCMenuItemSpriteExtra* m_showHitboxesToggle = nullptr;
+    CCMenuItemSpriteExtra* m_showHitboxTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
@@ -814,6 +816,14 @@ protected:
             m_buttonMenu->removeChild(m_hideMiddlegroundToggle, true);
             m_hideMiddlegroundToggle = nullptr;
         }
+        if (m_showHitboxesToggle) {
+            m_buttonMenu->removeChild(m_showHitboxesToggle, true);
+            m_showHitboxesToggle = nullptr;
+        }
+        if (m_showHitboxTrailToggle) {
+            m_buttonMenu->removeChild(m_showHitboxTrailToggle, true);
+            m_showHitboxTrailToggle = nullptr;
+        }
         if (m_selectedCategory != 5) return;
 
         auto sprite = ButtonSprite::create("QUICK RESTART");
@@ -868,6 +878,32 @@ protected:
                 m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -158.f});
             }
         }
+
+        const bool showHitboxes = Mod::get()->getSavedValue<bool>("show-hitboxes", false);
+        auto hitboxesSprite = ButtonSprite::create(showHitboxes ? "HITBOXES: ON" : "HITBOXES: OFF");
+        if (hitboxesSprite) {
+            hitboxesSprite->setScale(.5f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                hitboxesSprite, this, menu_selector(FeaturePopup::onToggleShowHitboxes)
+            );
+            if (toggle) {
+                m_showHitboxesToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -192.f});
+            }
+        }
+
+        const bool showTrail = Mod::get()->getSavedValue<bool>("show-hitbox-trail", false);
+        auto trailSprite = ButtonSprite::create(showTrail ? "HITBOX TRAIL: ON" : "HITBOX TRAIL: OFF");
+        if (trailSprite) {
+            trailSprite->setScale(.48f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                trailSprite, this, menu_selector(FeaturePopup::onToggleShowHitboxTrail)
+            );
+            if (toggle) {
+                m_showHitboxTrailToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -192.f});
+            }
+        }
     }
 
     void updateCategory() {
@@ -904,6 +940,18 @@ protected:
     void onToggleHoldJump(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
         Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onToggleShowHitboxes(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-hitboxes", false);
+        Mod::get()->setSavedValue<bool>("show-hitboxes", !enabled);
+        updateCategory();
+    }
+
+    void onToggleShowHitboxTrail(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-hitbox-trail", false);
+        Mod::get()->setSavedValue<bool>("show-hitbox-trail", !enabled);
         updateCategory();
     }
 
@@ -1462,6 +1510,30 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         }
 
         GJBaseGameLayer::updateZoom(zoom, duration, easing, rate, uniqueID, controlID);
+    }
+
+    bool shouldDrawDebugHitboxes() {
+        if (Mod::get()->getSavedValue<bool>("show-hitboxes", false)) {
+            return true;
+        }
+
+        return GJBaseGameLayer::shouldDrawDebugHitboxes();
+    }
+
+    bool shouldDrawHitboxTrail() {
+        if (Mod::get()->getSavedValue<bool>("show-hitbox-trail", false)) {
+            return true;
+        }
+
+        return GJBaseGameLayer::shouldDrawHitboxTrail();
+    }
+
+    bool shouldRecordHitboxTrail() {
+        if (Mod::get()->getSavedValue<bool>("show-hitbox-trail", false)) {
+            return true;
+        }
+
+        return GJBaseGameLayer::shouldRecordHitboxTrail();
     }
 
     void playerTouchedRing(PlayerObject* player, RingObject* ring) {
