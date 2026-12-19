@@ -60,6 +60,8 @@ protected:
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -89,18 +91,8 @@ protected:
         if (!m_featureList) return false;
         m_featureList->setAlignment(Label::Alignment::Left);
         m_featureList->setMaxWidth(282.f);
-        m_featureList->setScale(.52f);
-        m_mainLayer->addChildAtPosition(m_featureList, Anchor::Center, {86.f, -13.f});
-
-        auto footer = Label::create(
-            "Experimental options are not yet verified in-game.",
-            "chatFont.fnt"
-        );
-        if (footer) {
-            footer->setScale(.38f);
-            footer->setColor({175, 184, 198});
-            m_mainLayer->addChildAtPosition(footer, Anchor::Bottom, {0.f, 3.f});
-        }
+        m_featureList->setScale(.44f);
+        m_mainLayer->addChildAtPosition(m_featureList, Anchor::Center, {86.f, 0.f});
 
         for (size_t i = 0; i < CATEGORY_COUNT; ++i) {
             auto sprite = ButtonSprite::create(CATEGORIES[i]);
@@ -232,6 +224,14 @@ protected:
             m_buttonMenu->removeChild(m_noParticlesToggle, true);
             m_noParticlesToggle = nullptr;
         }
+        if (m_noGhostToggle) {
+            m_buttonMenu->removeChild(m_noGhostToggle, true);
+            m_noGhostToggle = nullptr;
+        }
+        if (m_noSpiderDashToggle) {
+            m_buttonMenu->removeChild(m_noSpiderDashToggle, true);
+            m_noSpiderDashToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -248,15 +248,41 @@ protected:
         }
 
         const bool noParticles = Mod::get()->getSavedValue<bool>("disable-player-particles", false);
-        auto particlesSprite = ButtonSprite::create(noParticles ? "PLAYER PARTICLES: OFF" : "PLAYER PARTICLES: ON");
+        auto particlesSprite = ButtonSprite::create(noParticles ? "PARTICLES: OFF" : "PARTICLES: ON");
         if (particlesSprite) {
-            particlesSprite->setScale(.52f);
+            particlesSprite->setScale(.48f);
             auto button = CCMenuItemSpriteExtra::create(
                 particlesSprite, this, menu_selector(FeaturePopup::onToggleNoParticles)
             );
             if (button) {
                 m_noParticlesToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -125.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -108.f});
+            }
+        }
+
+        const bool noGhost = Mod::get()->getSavedValue<bool>("disable-ghost-effect", false);
+        auto ghostSprite = ButtonSprite::create(noGhost ? "GHOST FX: OFF" : "GHOST FX: ON");
+        if (ghostSprite) {
+            ghostSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                ghostSprite, this, menu_selector(FeaturePopup::onToggleNoGhost)
+            );
+            if (button) {
+                m_noGhostToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -134.f});
+            }
+        }
+
+        const bool noSpiderDash = Mod::get()->getSavedValue<bool>("disable-spider-dash-effect", false);
+        auto spiderSprite = ButtonSprite::create(noSpiderDash ? "SPIDER FX: OFF" : "SPIDER FX: ON");
+        if (spiderSprite) {
+            spiderSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                spiderSprite, this, menu_selector(FeaturePopup::onToggleNoSpiderDash)
+            );
+            if (button) {
+                m_noSpiderDashToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -134.f});
             }
         }
     }
@@ -347,6 +373,18 @@ protected:
     void onToggleDisableShake(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-shake", false);
         Mod::get()->setSavedValue<bool>("disable-shake", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGhost(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-ghost-effect", false);
+        Mod::get()->setSavedValue<bool>("disable-ghost-effect", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoSpiderDash(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-spider-dash-effect", false);
+        Mod::get()->setSavedValue<bool>("disable-spider-dash-effect", !enabled);
         updateCategory();
     }
 
@@ -442,6 +480,22 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         }
 
         PlayerObject::addAllParticles();
+    }
+
+    void toggleGhostEffect(GhostType type) {
+        if (Mod::get()->getSavedValue<bool>("disable-ghost-effect", false)) {
+            return;
+        }
+
+        PlayerObject::toggleGhostEffect(type);
+    }
+
+    void playSpiderDashEffect(CCPoint from, CCPoint to) {
+        if (Mod::get()->getSavedValue<bool>("disable-spider-dash-effect", false)) {
+            return;
+        }
+
+        PlayerObject::playSpiderDashEffect(from, to);
     }
 
     void playDeathEffect() {

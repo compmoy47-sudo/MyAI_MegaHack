@@ -56,6 +56,8 @@ namespace myai {
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");
         add("visuals.disable-particles", "VISUALS", "Disable Particles / Effects", "Reduce selected visual effects.");
         add("visuals.disable-player-particles", "VISUALS", "Disable Player Particles", "Suppress player particle emission.", ModuleState::Experimental);
+        add("visuals.disable-ghost-effect", "VISUALS", "Disable Ghost Effect", "Suppress player ghost effect toggles.", ModuleState::Experimental);
+        add("visuals.disable-spider-dash-effect", "VISUALS", "Disable Spider Dash FX", "Suppress the spider dash visual effect.", ModuleState::Experimental);
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.");
