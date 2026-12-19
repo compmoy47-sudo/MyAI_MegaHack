@@ -59,6 +59,7 @@ namespace myai {
         add("visuals.disable-player-particles", "VISUALS", "Disable Player Particles", "Suppress player particle emission.", ModuleState::Experimental);
         add("visuals.disable-ghost-effect", "VISUALS", "Disable Ghost Effect", "Suppress player ghost effect toggles.", ModuleState::Experimental);
         add("visuals.disable-spider-dash-effect", "VISUALS", "Disable Spider Dash FX", "Suppress the spider dash visual effect.", ModuleState::Experimental);
+        add("visuals.disable-player-fx", "VISUALS", "Disable Player FX", "Suppress player spawn, bump, burst and flash effects.", ModuleState::Experimental);
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.");

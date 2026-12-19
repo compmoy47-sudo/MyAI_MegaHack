@@ -21,6 +21,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
 - **Disable Spider Dash FX** is an experimental visual option. It suppresses the spider dash visual effect without changing the dash movement.
+- **Disable Player FX** is an experimental visual option. It suppresses selected player spawn, bump, burst and flash effects without changing teleportation or movement.
 - **Noclip** is an experimental player option. It skips the `PlayLayer::destroyPlayer` death path while enabled, except when there is no player object or the level-end animation has begun.
 - **Freeze Player** is an experimental player option. It pauses the active PlayLayer simulation; it can be switched off through the pause menu.
 - **No Player Rotation** is an experimental player option. It forces the player's sprite rotation to zero while enabled.
@@ -31,7 +32,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The fifteen experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The sixteen experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

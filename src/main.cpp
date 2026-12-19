@@ -67,6 +67,7 @@ protected:
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
+    CCMenuItemSpriteExtra* m_disablePlayerFxToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -258,6 +259,10 @@ protected:
             m_buttonMenu->removeChild(m_noSpiderDashToggle, true);
             m_noSpiderDashToggle = nullptr;
         }
+        if (m_disablePlayerFxToggle) {
+            m_buttonMenu->removeChild(m_disablePlayerFxToggle, true);
+            m_disablePlayerFxToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -309,6 +314,19 @@ protected:
             if (button) {
                 m_noSpiderDashToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -134.f});
+            }
+        }
+
+        const bool noPlayerFx = Mod::get()->getSavedValue<bool>("disable-player-fx", false);
+        auto fxSprite = ButtonSprite::create(noPlayerFx ? "PLAYER FX: OFF" : "PLAYER FX: ON");
+        if (fxSprite) {
+            fxSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                fxSprite, this, menu_selector(FeaturePopup::onTogglePlayerFx)
+            );
+            if (button) {
+                m_disablePlayerFxToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -160.f});
             }
         }
     }
@@ -505,6 +523,12 @@ protected:
         }
     }
 
+    void onTogglePlayerFx(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-fx", false);
+        Mod::get()->setSavedValue<bool>("disable-player-fx", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoGhost(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-ghost-effect", false);
         Mod::get()->setSavedValue<bool>("disable-ghost-effect", !enabled);
@@ -673,6 +697,26 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         }
 
         PlayerObject::playSpiderDashEffect(from, to);
+    }
+
+    void playSpawnEffect() {
+        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
+        PlayerObject::playSpawnEffect();
+    }
+
+    void playBumpEffect(int objectType, GameObject* object) {
+        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
+        PlayerObject::playBumpEffect(objectType, object);
+    }
+
+    void playBurstEffect() {
+        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
+        PlayerObject::playBurstEffect();
+    }
+
+    void flashPlayer(float duration, float delay, ccColor3B mainColor, ccColor3B secondColor) {
+        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
+        PlayerObject::flashPlayer(duration, delay, mainColor, secondColor);
     }
 
     void playDeathEffect() {
