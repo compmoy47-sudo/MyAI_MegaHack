@@ -1390,15 +1390,22 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         };
         int scaleLevel = Mod::get()->getSavedValue<int>("player-scale-level", 0);
         if (scaleLevel < 0 || scaleLevel >= 6) scaleLevel = 0;
-        if (scaleLevel != 0 && !m_fields->scaleOverrideApplied) {
-            m_fields->baseScale = this->getScale();
-        }
-        if (scaleLevel != 0) {
-            PlayerObject::setScale(m_fields->baseScale * SCALE_FACTORS[scaleLevel]);
-            m_fields->scaleOverrideApplied = true;
-        } else if (m_fields->scaleOverrideApplied) {
-            PlayerObject::setScale(m_fields->baseScale);
-            m_fields->scaleOverrideApplied = false;
+        if (this->m_isDead) {
+            if (m_fields->scaleOverrideApplied) {
+                PlayerObject::setScale(m_fields->baseScale);
+                m_fields->scaleOverrideApplied = false;
+            }
+        } else {
+            if (scaleLevel != 0 && !m_fields->scaleOverrideApplied) {
+                m_fields->baseScale = this->getScale();
+            }
+            if (scaleLevel != 0) {
+                PlayerObject::setScale(m_fields->baseScale * SCALE_FACTORS[scaleLevel]);
+                m_fields->scaleOverrideApplied = true;
+            } else if (m_fields->scaleOverrideApplied) {
+                PlayerObject::setScale(m_fields->baseScale);
+                m_fields->scaleOverrideApplied = false;
+            }
         }
 
         static constexpr float OPACITY_FACTORS[] = {
