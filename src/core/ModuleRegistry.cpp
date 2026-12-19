@@ -56,6 +56,8 @@ namespace myai {
         add("visuals.fps-counter", "VISUALS", "FPS Counter", "Display the current frame rate.");
         add("visuals.fps-bypass", "VISUALS", "FPS Bypass", "Adjust the supported frame-rate cap.");
         add("visuals.hide-attempts", "VISUALS", "Hide Attempts / Progress", "Hide attempt and progress labels.", ModuleState::Experimental);
+        add("visuals.hide-progress-bar", "VISUALS", "Hide Progress Bar", "Hide the level progress bar.", ModuleState::Experimental);
+        add("visuals.hide-info-label", "VISUALS", "Hide Info Label", "Hide the in-level info label.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
         add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");

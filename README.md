@@ -16,7 +16,9 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC. It can be opened from the main menu or the in-level pause screen.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
-- **Hide Attempts / Progress** is an experimental visual option. Its saved toggle hides the attempt and percentage labels after each PlayLayer update; it does not change level progress or completion.
+- **Hide Attempts / Progress** is an experimental visual option. Its saved toggle hides the attempt and percentage labels after each PlayLayer update and restores their prior visibility when disabled.
+- **Hide Progress Bar** is an experimental visual option. It hides the progress bar and fill, restoring their prior visibility when disabled.
+- **Hide Info Label** is an experimental visual option. It hides the in-level info label, restoring its prior visibility when disabled.
 - **Disable Player Trail** is an experimental visual option. It suppresses trail activation and deactivates the current player streak while enabled.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
@@ -36,7 +38,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The twenty experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The twenty-two experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

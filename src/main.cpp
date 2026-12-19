@@ -72,6 +72,8 @@ protected:
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
     CCMenuItemSpriteExtra* m_disablePlayerFxToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -309,6 +311,14 @@ protected:
             m_buttonMenu->removeChild(m_disablePlayerFxToggle, true);
             m_disablePlayerFxToggle = nullptr;
         }
+        if (m_hideProgressBarToggle) {
+            m_buttonMenu->removeChild(m_hideProgressBarToggle, true);
+            m_hideProgressBarToggle = nullptr;
+        }
+        if (m_hideInfoLabelToggle) {
+            m_buttonMenu->removeChild(m_hideInfoLabelToggle, true);
+            m_hideInfoLabelToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -373,6 +383,32 @@ protected:
             if (button) {
                 m_disablePlayerFxToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -160.f});
+            }
+        }
+
+        const bool hideBar = Mod::get()->getSavedValue<bool>("hide-progress-bar", false);
+        auto barSprite = ButtonSprite::create(hideBar ? "PROGRESS BAR: OFF" : "PROGRESS BAR: ON");
+        if (barSprite) {
+            barSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                barSprite, this, menu_selector(FeaturePopup::onToggleHideProgressBar)
+            );
+            if (button) {
+                m_hideProgressBarToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -190.f});
+            }
+        }
+
+        const bool hideInfo = Mod::get()->getSavedValue<bool>("hide-info-label", false);
+        auto infoSprite = ButtonSprite::create(hideInfo ? "INFO LABEL: OFF" : "INFO LABEL: ON");
+        if (infoSprite) {
+            infoSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                infoSprite, this, menu_selector(FeaturePopup::onToggleHideInfoLabel)
+            );
+            if (button) {
+                m_hideInfoLabelToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -190.f});
             }
         }
     }
@@ -627,6 +663,18 @@ protected:
         if (auto* layer = PlayLayer::get()) {
             layer->levelComplete();
         }
+    }
+
+    void onToggleHideProgressBar(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-progress-bar", false);
+        Mod::get()->setSavedValue<bool>("hide-progress-bar", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideInfoLabel(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-info-label", false);
+        Mod::get()->setSavedValue<bool>("hide-info-label", !enabled);
+        updateCategory();
     }
 
     void onTogglePlayerFx(CCObject*) {
@@ -904,6 +952,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 class $modify(MyAI_PlayLayer, PlayLayer) {
     struct Fields {
         bool autoRetryPending = false;
+        bool labelsHiddenByMod = false;
+        bool attemptWasVisible = true;
+        bool percentageWasVisible = true;
+        bool progressBarHiddenByMod = false;
+        bool progressBarWasVisible = true;
+        bool progressFillWasVisible = true;
+        bool infoLabelHiddenByMod = false;
+        bool infoLabelWasVisible = true;
     };
 
     void onAutoRetry(float) {
@@ -951,11 +1007,49 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool hideLabels =
             Mod::get()->getSavedValue<bool>("hide-attempts-progress", false);
 
-        if (m_attemptLabel) {
-            m_attemptLabel->setVisible(!hideLabels);
+        if (hideLabels) {
+            if (!m_fields->labelsHiddenByMod) {
+                m_fields->attemptWasVisible = m_attemptLabel && m_attemptLabel->isVisible();
+                m_fields->percentageWasVisible = m_percentageLabel && m_percentageLabel->isVisible();
+                m_fields->labelsHiddenByMod = true;
+            }
+            if (m_attemptLabel) m_attemptLabel->setVisible(false);
+            if (m_percentageLabel) m_percentageLabel->setVisible(false);
+        } else if (m_fields->labelsHiddenByMod) {
+            if (m_attemptLabel) m_attemptLabel->setVisible(m_fields->attemptWasVisible);
+            if (m_percentageLabel) m_percentageLabel->setVisible(m_fields->percentageWasVisible);
+            m_fields->labelsHiddenByMod = false;
         }
-        if (m_percentageLabel) {
-            m_percentageLabel->setVisible(!hideLabels);
+
+        const bool hideProgressBar =
+            Mod::get()->getSavedValue<bool>("hide-progress-bar", false);
+
+        if (hideProgressBar) {
+            if (!m_fields->progressBarHiddenByMod) {
+                m_fields->progressBarWasVisible = m_progressBar && m_progressBar->isVisible();
+                m_fields->progressFillWasVisible = m_progressFill && m_progressFill->isVisible();
+                m_fields->progressBarHiddenByMod = true;
+            }
+            if (m_progressBar) m_progressBar->setVisible(false);
+            if (m_progressFill) m_progressFill->setVisible(false);
+        } else if (m_fields->progressBarHiddenByMod) {
+            if (m_progressBar) m_progressBar->setVisible(m_fields->progressBarWasVisible);
+            if (m_progressFill) m_progressFill->setVisible(m_fields->progressFillWasVisible);
+            m_fields->progressBarHiddenByMod = false;
+        }
+
+        const bool hideInfoLabel =
+            Mod::get()->getSavedValue<bool>("hide-info-label", false);
+
+        if (hideInfoLabel) {
+            if (!m_fields->infoLabelHiddenByMod) {
+                m_fields->infoLabelWasVisible = m_infoLabel && m_infoLabel->isVisible();
+                m_fields->infoLabelHiddenByMod = true;
+            }
+            if (m_infoLabel) m_infoLabel->setVisible(false);
+        } else if (m_fields->infoLabelHiddenByMod) {
+            if (m_infoLabel) m_infoLabel->setVisible(m_fields->infoLabelWasVisible);
+            m_fields->infoLabelHiddenByMod = false;
         }
     }
 };
