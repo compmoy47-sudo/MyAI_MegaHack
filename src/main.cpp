@@ -243,7 +243,7 @@ protected:
             );
             if (button) {
                 m_noTrailToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -100.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -108.f});
             }
         }
 
