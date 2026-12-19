@@ -2,6 +2,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 
@@ -51,6 +52,8 @@ protected:
     Label* m_categoryLabel = nullptr;
     Label* m_featureList = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
+    CCMenuItemSpriteExtra* m_speedButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     size_t m_selectedCategory = 0;
 
@@ -170,6 +173,69 @@ protected:
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
     }
 
+    int getSpeedLevel() {
+        int level = Mod::get()->getSavedValue<int>("speed-level", 0);
+        if (level < 0 || level > 4) level = 0;
+        return level;
+    }
+
+    const char* speedLevelLabel(int level) {
+        static constexpr const char* labels[] = {
+            "SPEED: 1.0X",
+            "SPEED: 1.25X",
+            "SPEED: 1.5X",
+            "SPEED: 2.0X",
+            "SPEED: 3.0X"
+        };
+        if (level < 0 || level > 4) level = 0;
+        return labels[level];
+    }
+
+    void updatePlayerToggles() {
+        if (m_noclipToggle) {
+            m_buttonMenu->removeChild(m_noclipToggle, true);
+            m_noclipToggle = nullptr;
+        }
+        if (m_speedButton) {
+            m_buttonMenu->removeChild(m_speedButton, true);
+            m_speedButton = nullptr;
+        }
+
+        if (m_selectedCategory != 0) return;
+
+        const bool noclipEnabled = Mod::get()->getSavedValue<bool>("noclip", false);
+        auto noclipSprite = ButtonSprite::create(
+            noclipEnabled ? "NOCLIP: ON" : "NOCLIP: OFF"
+        );
+        if (noclipSprite) {
+            noclipSprite->setScale(.56f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                noclipSprite,
+                this,
+                menu_selector(FeaturePopup::onToggleNoclip)
+            );
+            if (toggle) {
+                m_noclipToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -96.f});
+            }
+        }
+
+        const int speedLevel = getSpeedLevel();
+        auto speedSprite = ButtonSprite::create(speedLevelLabel(speedLevel));
+        if (speedSprite) {
+            speedSprite->setScale(.56f);
+            auto button = CCMenuItemSpriteExtra::create(
+                speedSprite,
+                this,
+                menu_selector(FeaturePopup::onCycleSpeed)
+            );
+            if (button) {
+                m_speedButton = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -124.f});
+            }
+        }
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -183,7 +249,20 @@ protected:
             m_featureList->setText(buildCategoryText(category));
         }
         updateNoDeathEffectToggle();
+        updatePlayerToggles();
         updateHideAttemptsToggle();
+    }
+
+    void onToggleNoclip(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("noclip", false);
+        Mod::get()->setSavedValue<bool>("noclip", !enabled);
+        updateCategory();
+    }
+
+    void onCycleSpeed(CCObject*) {
+        const int nextLevel = (getSpeedLevel() + 1) % 5;
+        Mod::get()->setSavedValue<int>("speed-level", nextLevel);
+        updateCategory();
     }
 
     void onToggleNoDeathEffect(CCObject*) {
@@ -234,7 +313,30 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     }
 };
 
+class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
+    void update(float dt) {
+        static constexpr float SPEED_FACTORS[] = {
+            1.0f, 1.25f, 1.5f, 2.0f, 3.0f
+        };
+
+        int speedLevel = Mod::get()->getSavedValue<int>("speed-level", 0);
+        if (speedLevel < 0 || speedLevel > 4) speedLevel = 0;
+
+        const bool isActivePlayLayer = PlayLayer::get() == this;
+        const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
+        GJBaseGameLayer::update(dt * factor);
+    }
+};
+
 class $modify(MyAI_PlayLayer, PlayLayer) {
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        if (Mod::get()->getSavedValue<bool>("noclip", false)) {
+            return;
+        }
+
+        PlayLayer::destroyPlayer(player, object);
+    }
+
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 

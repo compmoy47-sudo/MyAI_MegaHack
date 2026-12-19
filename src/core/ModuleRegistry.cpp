@@ -19,8 +19,8 @@ namespace myai {
         };
 
         // PLAYER
-        add("player.speedhack", "PLAYER", "Speedhack", "Adjust gameplay speed.");
-        add("player.noclip", "PLAYER", "Noclip", "Disable player collision.");
+        add("player.speedhack", "PLAYER", "Speedhack", "Adjust gameplay speed from 1.0x to 3.0x.", ModuleState::Experimental);
+        add("player.noclip", "PLAYER", "Noclip", "Ignore player death collisions.", ModuleState::Experimental);
         add("player.instant-complete", "PLAYER", "Instant Complete", "Complete the current level immediately.");
         add("player.freeze", "PLAYER", "Freeze Player", "Pause player simulation.");
         add("player.reverse", "PLAYER", "Reverse Gameplay", "Reverse gameplay direction.");
