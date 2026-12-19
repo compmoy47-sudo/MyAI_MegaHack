@@ -34,8 +34,7 @@ namespace {
                 status = "EXPERIMENTAL";
             }
 
-            out << module.name << "\n";
-            out << "  " << status << "\n\n";
+            out << module.name << " — " << status << "\n";
         }
 
         if (count == 0) {
@@ -80,7 +79,7 @@ protected:
         if (!m_featureList) return false;
         m_featureList->setAlignment(Label::Alignment::Left);
         m_featureList->setMaxWidth(282.f);
-        m_featureList->setScale(.58f);
+        m_featureList->setScale(.52f);
         m_mainLayer->addChildAtPosition(m_featureList, Anchor::Center, {86.f, -13.f});
 
         auto footer = Label::create(
@@ -144,7 +143,7 @@ protected:
     }
 
     void updateCategory() {
-        if (m_selectedCategory >= std::size(CATEGORIES)) {
+        if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
         }
 
@@ -170,7 +169,7 @@ protected:
         if (!node) return;
 
         const int tag = node->getTag();
-        if (tag < 0 || static_cast<size_t>(tag) >= std::size(CATEGORIES)) return;
+        if (tag < 0 || static_cast<size_t>(tag) >= CATEGORY_COUNT) return;
 
         m_selectedCategory = static_cast<size_t>(tag);
         updateCategory();
