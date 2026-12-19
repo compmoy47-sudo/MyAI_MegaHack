@@ -33,6 +33,7 @@ namespace {
 
     static constexpr const char* PROFILE_BOOL_KEYS[] = {
         "auto-checkpoint", "auto-clicker", "auto-retry", "auto-practice",
+        "practice-music-sync",
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
@@ -881,6 +882,7 @@ protected:
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoPracticeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRespawnDelayToggle = nullptr;
+    CCMenuItemSpriteExtra* m_practiceMusicToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSfxToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSongToggle = nullptr;
@@ -2234,6 +2236,27 @@ protected:
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -306.f});
     }
 
+    void updatePracticeMusicToggle() {
+        if (m_practiceMusicToggle) {
+            m_buttonMenu->removeChild(m_practiceMusicToggle, true);
+            m_practiceMusicToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("practice-music-sync", false);
+        auto sprite = ButtonSprite::create(enabled ? "PRACTICE MUSIC SYNC: ON" : "PRACTICE MUSIC SYNC: OFF");
+        if (!sprite) return;
+        sprite->setScale(.48f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onTogglePracticeMusic)
+        );
+        if (!toggle) return;
+
+        m_practiceMusicToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -336.f});
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -2252,6 +2275,7 @@ protected:
         updateAutoRetryToggle();
         updateAutoCheckpointToggle();
         updateLevelToggles();
+        updatePracticeMusicToggle();
         updateNoOrbsToggle();
         updateTriggerCheatToggles();
         updateNoReverseToggle();
@@ -2533,6 +2557,12 @@ protected:
     void onToggleNoCameraRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-rotation", false);
         Mod::get()->setSavedValue<bool>("no-camera-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onTogglePracticeMusic(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("practice-music-sync", false);
+        Mod::get()->setSavedValue<bool>("practice-music-sync", !enabled);
         updateCategory();
     }
 
@@ -3069,6 +3099,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool autoClickerHeld = false;
         bool holdJumpLatched = false;
         bool lowDetailOverrideApplied = false;
+        bool practiceMusicOverrideApplied = false;
+        bool originalPracticeMusicSync = false;
         bool originalLowDetailMode = false;
         bool originalExtraLowDetailMode = false;
         double nextAutoCheckpointTime = 0.0;
@@ -3242,6 +3274,19 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+        const bool practiceMusicEnabled = isActivePlayLayer && m_isPracticeMode &&
+            Mod::get()->getSavedValue<bool>("practice-music-sync", false);
+
+        if (practiceMusicEnabled) {
+            if (!m_fields->practiceMusicOverrideApplied) {
+                m_fields->originalPracticeMusicSync = m_practiceMusicSync;
+                m_fields->practiceMusicOverrideApplied = true;
+            }
+            m_practiceMusicSync = true;
+        } else if (m_fields->practiceMusicOverrideApplied) {
+            m_practiceMusicSync = m_fields->originalPracticeMusicSync;
+            m_fields->practiceMusicOverrideApplied = false;
+        }
 
         const bool forceLowDetail = isActivePlayLayer &&
             Mod::get()->getSavedValue<bool>("force-low-detail", false);

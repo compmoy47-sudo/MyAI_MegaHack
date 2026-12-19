@@ -57,6 +57,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Auto Retry** is an experimental gameplay option. After a player death, it schedules a delayed restart and checks that the setting remains enabled and the same PlayLayer is still active.
 - **Auto Checkpoint** is an experimental gameplay option. It places a checkpoint every five seconds while Practice Mode is active, the player is alive, and the level is not paused.
 - **Auto Practice Mode** is an experimental gameplay option. It enables Practice Mode immediately after the active PlayLayer is initialized.
+- **Practice Music Sync** is an experimental gameplay option. It temporarily enables the game's built-in Practice Mode music-sync flag and restores the previous flag when disabled or outside Practice Mode.
 - **No Respawn Delay** is an experimental gameplay option. It routes the delayed reset call to an immediate level reset.
 - **No Reverse** is an experimental gameplay option. It blocks reverse-direction trigger calls while enabled.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.

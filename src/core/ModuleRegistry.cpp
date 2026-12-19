@@ -38,7 +38,7 @@ namespace myai {
         add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.", ModuleState::Experimental);
 
         // GAMEPLAY
-        add("gameplay.practice-music", "GAMEPLAY", "Practice Music Hack", "Keep music synchronized in Practice Mode.");
+        add("gameplay.practice-music", "GAMEPLAY", "Practice Music Sync", "Use the built-in practice music synchronization flag.", ModuleState::Experimental);
         add("gameplay.auto-checkpoint", "GAMEPLAY", "Auto Checkpoint", "Place a checkpoint every five seconds in Practice Mode.", ModuleState::Experimental);
         add("gameplay.auto-practice", "GAMEPLAY", "Auto Practice Mode", "Automatically enable Practice Mode when a level starts.", ModuleState::Experimental);
         add("gameplay.no-respawn-delay", "GAMEPLAY", "No Respawn Delay", "Immediately reset after a death instead of using the delayed reset path.", ModuleState::Experimental);
