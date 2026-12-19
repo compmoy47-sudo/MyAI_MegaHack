@@ -4,6 +4,7 @@
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/GameObject.hpp>
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/cocos/CCDirector.h>
 #include <Geode/ui/Label.hpp>
@@ -226,7 +227,7 @@ namespace {
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
         "no-shaders", "no-player-glow", "no-particles", "no-glow",
-        "no-wave-trail", "no-wave-pulse", "solid-wave-trail",
+        "no-wave-trail", "no-wave-pulse", "solid-wave-trail", "force-visibility",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "icon-bypass",
         "show-best-run", "show-attempt-counter", "show-custom-text",
@@ -1208,6 +1209,7 @@ protected:
     CCMenuItemSpriteExtra* m_noWaveTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noWavePulseToggle = nullptr;
     CCMenuItemSpriteExtra* m_solidWaveTrailToggle = nullptr;
+    CCMenuItemSpriteExtra* m_forceVisibilityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
@@ -1645,6 +1647,10 @@ protected:
             m_buttonMenu->removeChild(m_solidWaveTrailToggle, true);
             m_solidWaveTrailToggle = nullptr;
         }
+        if (m_forceVisibilityToggle) {
+            m_buttonMenu->removeChild(m_forceVisibilityToggle, true);
+            m_forceVisibilityToggle = nullptr;
+        }
         if (m_noParticlesToggle) {
             m_buttonMenu->removeChild(m_noParticlesToggle, true);
             m_noParticlesToggle = nullptr;
@@ -1719,6 +1725,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -108.f});
             }
         }
+        const bool forceVisibility = Mod::get()->getSavedValue<bool>("force-visibility", false);
+        auto visibilitySprite = ButtonSprite::create(forceVisibility ? "FORCE VISIBILITY: ON" : "FORCE VISIBILITY: OFF");
+        if (visibilitySprite) {
+            visibilitySprite->setScale(.46f);
+            auto button = CCMenuItemSpriteExtra::create(
+                visibilitySprite, this, menu_selector(FeaturePopup::onToggleForceVisibility)
+            );
+            if (button) {
+                m_forceVisibilityToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -448.f});
+            }
+        }
+
         const bool noWavePulse = Mod::get()->getSavedValue<bool>("no-wave-pulse", false);
         auto pulseSprite = ButtonSprite::create(noWavePulse ? "WAVE PULSE: OFF" : "WAVE PULSE: ON");
         if (pulseSprite) {
@@ -3228,6 +3247,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleForceVisibility(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("force-visibility", false);
+        Mod::get()->setSavedValue<bool>("force-visibility", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoWavePulse(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-wave-pulse", false);
         Mod::get()->setSavedValue<bool>("no-wave-pulse", !enabled);
@@ -3619,6 +3644,36 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     }
 };
 
+class $modify(MyAI_GameObject, GameObject) {
+    struct Fields {
+        unsigned char requestedOpacity = 255;
+        bool overriddenByForceVisibility = false;
+    };
+
+    void setOpacity(unsigned char opacity) {
+        m_fields->requestedOpacity = opacity;
+        if (Mod::get()->getSavedValue<bool>("force-visibility", false) && opacity == 0) {
+            m_fields->overriddenByForceVisibility = true;
+            GameObject::setOpacity(255);
+            return;
+        }
+
+        m_fields->overriddenByForceVisibility = false;
+        GameObject::setOpacity(opacity);
+    }
+
+    void syncForceVisibility() {
+        const bool enabled = Mod::get()->getSavedValue<bool>("force-visibility", false);
+        if (enabled && this->getOpacity() == 0) {
+            m_fields->overriddenByForceVisibility = true;
+            GameObject::setOpacity(255);
+        } else if (!enabled && m_fields->overriddenByForceVisibility) {
+            GameObject::setOpacity(m_fields->requestedOpacity);
+            m_fields->overriddenByForceVisibility = false;
+        }
+    }
+};
+
 class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
     struct Fields {
         float autoClickerTimer = 0.f;
@@ -3762,6 +3817,13 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             );
         }
 
+        if (m_objects) {
+            const auto objectCount = m_objects->count();
+            for (unsigned int i = 0; i < objectCount; ++i) {
+                auto* object = typeinfo_cast<GameObject*>(m_objects->objectAtIndex(i));
+                if (object) static_cast<MyAI_GameObject*>(object)->syncForceVisibility();
+            }
+        }
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {

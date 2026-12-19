@@ -116,6 +116,7 @@ namespace myai {
         add("visuals.no-respawn-flash", "VISUALS", "No Respawn Flash", "Suppress player spawn/respawn effect creation.", ModuleState::Experimental);
         add("visuals.no-shaders", "VISUALS", "No Shaders", "Hide the in-shader and above-shader level object layers.", ModuleState::Experimental);
         add("visuals.no-player-glow", "VISUALS", "No Player Glow", "Disable the player's custom glow effect.", ModuleState::Experimental);
+        add("visuals.force-visibility", "VISUALS", "Force Visibility", "Make objects with zero opacity visible and restore their requested opacity when disabled.", ModuleState::Experimental);
         add("visuals.no-particles", "VISUALS", "No Particles", "Hide the game's particle rendering layers.", ModuleState::Experimental);
         add("visuals.no-glow", "VISUALS", "No Glow", "Hide the game's glow rendering layers.", ModuleState::Experimental);
 
