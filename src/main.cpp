@@ -34,6 +34,7 @@ namespace {
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
+        "no-shaders", "no-player-glow",
         "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "show-best-run", "show-attempt-counter",
@@ -902,6 +903,8 @@ protected:
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
     CCMenuItemSpriteExtra* m_disablePlayerFxToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRespawnFlashToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noShadersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noPlayerGlowToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
@@ -1341,6 +1344,14 @@ protected:
             m_buttonMenu->removeChild(m_noRespawnFlashToggle, true);
             m_noRespawnFlashToggle = nullptr;
         }
+        if (m_noShadersToggle) {
+            m_buttonMenu->removeChild(m_noShadersToggle, true);
+            m_noShadersToggle = nullptr;
+        }
+        if (m_noPlayerGlowToggle) {
+            m_buttonMenu->removeChild(m_noPlayerGlowToggle, true);
+            m_noPlayerGlowToggle = nullptr;
+        }
         if (m_hideProgressBarToggle) {
             m_buttonMenu->removeChild(m_hideProgressBarToggle, true);
             m_hideProgressBarToggle = nullptr;
@@ -1480,6 +1491,32 @@ protected:
             if (button) {
                 m_noRespawnFlashToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -416.f});
+            }
+        }
+
+        const bool noShaders = Mod::get()->getSavedValue<bool>("no-shaders", false);
+        auto shadersSprite = ButtonSprite::create(noShaders ? "SHADERS: OFF" : "SHADERS: ON");
+        if (shadersSprite) {
+            shadersSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                shadersSprite, this, menu_selector(FeaturePopup::onToggleNoShaders)
+            );
+            if (button) {
+                m_noShadersToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -416.f});
+            }
+        }
+
+        const bool noGlow = Mod::get()->getSavedValue<bool>("no-player-glow", false);
+        auto glowSprite = ButtonSprite::create(noGlow ? "PLAYER GLOW: OFF" : "PLAYER GLOW: ON");
+        if (glowSprite) {
+            glowSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                glowSprite, this, menu_selector(FeaturePopup::onToggleNoPlayerGlow)
+            );
+            if (button) {
+                m_noPlayerGlowToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -416.f});
             }
         }
 
@@ -2573,6 +2610,18 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoShaders(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-shaders", false);
+        Mod::get()->setSavedValue<bool>("no-shaders", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoPlayerGlow(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-player-glow", false);
+        Mod::get()->setSavedValue<bool>("no-player-glow", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoRespawnFlash(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-respawn-flash", false);
         Mod::get()->setSavedValue<bool>("no-respawn-flash", !enabled);
@@ -2730,6 +2779,12 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
 
         if (Mod::get()->getSavedValue<bool>("no-player-rotation", false)) {
             PlayerObject::setRotation(0.f);
+        }
+
+        if (Mod::get()->getSavedValue<bool>("no-player-glow", false) &&
+            this->m_hasCustomGlowColor) {
+            this->m_hasCustomGlowColor = false;
+            PlayerObject::disableCustomGlowColor();
         }
 
         static constexpr float SCALE_FACTORS[] = {
@@ -2984,13 +3039,15 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_fields->objectLayerHiddenByMod,
             m_fields->objectLayerWasVisible
         );
+        const bool hideShaders = hideObjects ||
+            Mod::get()->getSavedValue<bool>("no-shaders", false);
         syncNodeVisibility(
-            m_inShaderObjectLayer, hideObjects,
+            m_inShaderObjectLayer, hideShaders,
             m_fields->inShaderLayerHiddenByMod,
             m_fields->inShaderLayerWasVisible
         );
         syncNodeVisibility(
-            m_aboveShaderObjectLayer, hideObjects,
+            m_aboveShaderObjectLayer, hideShaders,
             m_fields->aboveShaderLayerHiddenByMod,
             m_fields->aboveShaderLayerWasVisible
         );

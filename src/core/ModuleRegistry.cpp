@@ -110,6 +110,8 @@ namespace myai {
         add("visuals.disable-spider-dash-effect", "VISUALS", "Disable Spider Dash FX", "Suppress the spider dash visual effect.", ModuleState::Experimental);
         add("visuals.disable-player-fx", "VISUALS", "Disable Player FX", "Suppress player spawn and bump effects.", ModuleState::Experimental);
         add("visuals.no-respawn-flash", "VISUALS", "No Respawn Flash", "Suppress player spawn/respawn effect creation.", ModuleState::Experimental);
+        add("visuals.no-shaders", "VISUALS", "No Shaders", "Hide the in-shader and above-shader level object layers.", ModuleState::Experimental);
+        add("visuals.no-player-glow", "VISUALS", "No Player Glow", "Disable the player's custom glow effect.", ModuleState::Experimental);
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.", ModuleState::Experimental);
