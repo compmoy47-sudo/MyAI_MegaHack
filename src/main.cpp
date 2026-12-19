@@ -64,6 +64,7 @@ protected:
     CCMenuItemSpriteExtra* m_freezeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hidePlayer2Toggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
     CCMenuItemSpriteExtra* m_noModePortalsToggle = nullptr;
@@ -73,6 +74,10 @@ protected:
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraOffsetToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideAttemptLabelToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hidePercentageToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideProgressFillToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideDeathMarkersToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideControlsToggle = nullptr;
     CCMenuItemSpriteExtra* m_forceLdmToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
@@ -668,6 +673,27 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -304.f});
             }
         }
+
+        auto addHudToggle = [this](
+            CCMenuItemSpriteExtra*& node, const char* key, const char* label,
+            SEL_MenuHandler handler, float y
+        ) {
+            if (node) {
+                m_buttonMenu->removeChild(node, true);
+                node = nullptr;
+            }
+            const bool enabled = Mod::get()->getSavedValue<bool>(key, false);
+            auto sprite = ButtonSprite::create(enabled ? fmt::format("{}: OFF", label).c_str()
+                                                       : fmt::format("{}: ON", label).c_str());
+            if (!sprite) return;
+            sprite->setScale(.42f);
+            node = CCMenuItemSpriteExtra::create(sprite, this, handler);
+            if (node) m_buttonMenu->addChildAtPosition(node, Anchor::Center, {86.f, y});
+        };
+        addHudToggle(m_hideAttemptLabelToggle, "hide-attempt-label", "ATTEMPT LABEL", menu_selector(FeaturePopup::onToggleHideAttemptLabel), -328.f);
+        addHudToggle(m_hidePercentageToggle, "hide-percentage-label", "PERCENT LABEL", menu_selector(FeaturePopup::onToggleHidePercentage), -350.f);
+        addHudToggle(m_hideProgressFillToggle, "hide-progress-fill", "PROGRESS FILL", menu_selector(FeaturePopup::onToggleHideProgressFill), -372.f);
+        addHudToggle(m_hideDeathMarkersToggle, "hide-death-markers", "DEATH MARKERS", menu_selector(FeaturePopup::onToggleHideDeathMarkers), -394.f);
     }
 
     int getSpeedLevel() {
@@ -708,6 +734,19 @@ protected:
             m_playerOpacityButton = nullptr;
         }
         if (m_selectedCategory != 0) return;
+
+        const bool hidePlayer2 = Mod::get()->getSavedValue<bool>("hide-player-2", false);
+        auto player2Sprite = ButtonSprite::create(hidePlayer2 ? "PLAYER 2: HIDDEN" : "PLAYER 2: VISIBLE");
+        if (player2Sprite) {
+            player2Sprite->setScale(.46f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                player2Sprite, this, menu_selector(FeaturePopup::onToggleHidePlayer2)
+            );
+            if (toggle) {
+                m_hidePlayer2Toggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -334.f});
+            }
+        }
 
         static constexpr const char* scaleLabels[] = {
             "PLAYER SCALE: 1.0X", "PLAYER SCALE: 0.5X", "PLAYER SCALE: 0.75X",
@@ -1105,6 +1144,26 @@ protected:
             }
         }
 
+        const bool hideGround1 = Mod::get()->getSavedValue<bool>("hide-ground-1", false);
+        auto ground1Sprite = ButtonSprite::create(hideGround1 ? "GROUND 1: OFF" : "GROUND 1: ON");
+        if (ground1Sprite) {
+            ground1Sprite->setScale(.46f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                ground1Sprite, this, menu_selector(FeaturePopup::onToggleHideGround1)
+            );
+            if (toggle) m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -280.f});
+        }
+
+        const bool hideGround2 = Mod::get()->getSavedValue<bool>("hide-ground-2", false);
+        auto ground2Sprite = ButtonSprite::create(hideGround2 ? "GROUND 2: OFF" : "GROUND 2: ON");
+        if (ground2Sprite) {
+            ground2Sprite->setScale(.46f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                ground2Sprite, this, menu_selector(FeaturePopup::onToggleHideGround2)
+            );
+            if (toggle) m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -280.f});
+        }
+
         const bool hideMiddleground = Mod::get()->getSavedValue<bool>("hide-middleground", false);
         auto mgSprite = ButtonSprite::create(hideMiddleground ? "MIDGROUND: OFF" : "MIDGROUND: ON");
         if (mgSprite) {
@@ -1256,6 +1315,18 @@ protected:
     void onToggleShowHitboxTrail(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("show-hitbox-trail", false);
         Mod::get()->setSavedValue<bool>("show-hitbox-trail", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideGround1(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-ground-1", false);
+        Mod::get()->setSavedValue<bool>("hide-ground-1", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideGround2(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-ground-2", false);
+        Mod::get()->setSavedValue<bool>("hide-ground-2", !enabled);
         updateCategory();
     }
 
@@ -1531,6 +1602,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleHidePlayer2(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-player-2", false);
+        Mod::get()->setSavedValue<bool>("hide-player-2", !enabled);
+        updateCategory();
+    }
+
     void onToggleHidePlayer(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hide-player", false);
         Mod::get()->setSavedValue<bool>("hide-player", !enabled);
@@ -1541,6 +1618,30 @@ protected:
         if (auto* layer = PlayLayer::get()) {
             layer->levelComplete();
         }
+    }
+
+    void onToggleHideAttemptLabel(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-attempt-label", false);
+        Mod::get()->setSavedValue<bool>("hide-attempt-label", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHidePercentage(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-percentage-label", false);
+        Mod::get()->setSavedValue<bool>("hide-percentage-label", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideProgressFill(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-progress-fill", false);
+        Mod::get()->setSavedValue<bool>("hide-progress-fill", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideDeathMarkers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-death-markers", false);
+        Mod::get()->setSavedValue<bool>("hide-death-markers", !enabled);
+        updateCategory();
     }
 
     void onToggleHideProgressBar(CCObject*) {
@@ -1656,7 +1757,9 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         m_fields->desiredVisible = visible;
         m_fields->visibilityKnown = true;
 
-        if (Mod::get()->getSavedValue<bool>("hide-player", false)) {
+        const bool shouldHide = Mod::get()->getSavedValue<bool>("hide-player", false) ||
+            (Mod::get()->getSavedValue<bool>("hide-player-2", false) && this->isPlayer2());
+        if (shouldHide) {
             m_fields->hiddenByMod = true;
             PlayerObject::setVisible(false);
             return;
@@ -1669,7 +1772,8 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     void update(float dt) {
         PlayerObject::update(dt);
 
-        const bool hidePlayer = Mod::get()->getSavedValue<bool>("hide-player", false);
+        const bool hidePlayer = Mod::get()->getSavedValue<bool>("hide-player", false) ||
+            (Mod::get()->getSavedValue<bool>("hide-player-2", false) && this->isPlayer2());
         if (hidePlayer) {
             if (!m_fields->hiddenByMod) {
                 m_fields->desiredVisible = this->isVisible();
@@ -1915,13 +2019,15 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         );
         syncNodeVisibility(
             m_groundLayer,
-            Mod::get()->getSavedValue<bool>("hide-ground", false),
+            Mod::get()->getSavedValue<bool>("hide-ground", false) ||
+                Mod::get()->getSavedValue<bool>("hide-ground-1", false),
             m_fields->ground1HiddenByMod,
             m_fields->ground1WasVisible
         );
         syncNodeVisibility(
             m_groundLayer2,
-            Mod::get()->getSavedValue<bool>("hide-ground", false),
+            Mod::get()->getSavedValue<bool>("hide-ground", false) ||
+                Mod::get()->getSavedValue<bool>("hide-ground-2", false),
             m_fields->ground2HiddenByMod,
             m_fields->ground2WasVisible
         );
@@ -2403,12 +2509,18 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         bool autoRetryPending = false;
         bool labelsHiddenByMod = false;
         bool attemptWasVisible = true;
+        bool percentageLabelHiddenByMod = false;
         bool percentageWasVisible = true;
         bool progressBarHiddenByMod = false;
         bool progressBarWasVisible = true;
         bool progressFillWasVisible = true;
+        bool progressFillHiddenByMod = false;
         bool infoLabelHiddenByMod = false;
         bool infoLabelWasVisible = true;
+        bool localDeathMarkersHiddenByMod = false;
+        bool localDeathMarkersWasVisible = true;
+        bool globalDeathMarkersHiddenByMod = false;
+        bool globalDeathMarkersWasVisible = true;
     };
 
     void onAutoRetry(float) {
@@ -2453,21 +2565,32 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 
-        const bool hideLabels =
-            Mod::get()->getSavedValue<bool>("hide-attempts-progress", false);
-
-        if (hideLabels) {
+        const bool hideAttempt =
+            Mod::get()->getSavedValue<bool>("hide-attempts-progress", false) ||
+            Mod::get()->getSavedValue<bool>("hide-attempt-label", false);
+        if (hideAttempt) {
             if (!m_fields->labelsHiddenByMod) {
                 m_fields->attemptWasVisible = m_attemptLabel && m_attemptLabel->isVisible();
-                m_fields->percentageWasVisible = m_percentageLabel && m_percentageLabel->isVisible();
                 m_fields->labelsHiddenByMod = true;
             }
             if (m_attemptLabel) m_attemptLabel->setVisible(false);
-            if (m_percentageLabel) m_percentageLabel->setVisible(false);
         } else if (m_fields->labelsHiddenByMod) {
             if (m_attemptLabel) m_attemptLabel->setVisible(m_fields->attemptWasVisible);
-            if (m_percentageLabel) m_percentageLabel->setVisible(m_fields->percentageWasVisible);
             m_fields->labelsHiddenByMod = false;
+        }
+
+        const bool hidePercentage =
+            Mod::get()->getSavedValue<bool>("hide-attempts-progress", false) ||
+            Mod::get()->getSavedValue<bool>("hide-percentage-label", false);
+        if (hidePercentage) {
+            if (!m_fields->percentageLabelHiddenByMod) {
+                m_fields->percentageWasVisible = m_percentageLabel && m_percentageLabel->isVisible();
+                m_fields->percentageLabelHiddenByMod = true;
+            }
+            if (m_percentageLabel) m_percentageLabel->setVisible(false);
+        } else if (m_fields->percentageLabelHiddenByMod) {
+            if (m_percentageLabel) m_percentageLabel->setVisible(m_fields->percentageWasVisible);
+            m_fields->percentageLabelHiddenByMod = false;
         }
 
         const bool hideProgressBar =
@@ -2487,6 +2610,19 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
             m_fields->progressBarHiddenByMod = false;
         }
 
+        const bool hideProgressFill =
+            Mod::get()->getSavedValue<bool>("hide-progress-fill", false);
+        if (hideProgressFill) {
+            if (!m_fields->progressFillHiddenByMod) {
+                m_fields->progressFillWasVisible = m_progressFill && m_progressFill->isVisible();
+                m_fields->progressFillHiddenByMod = true;
+            }
+            if (m_progressFill) m_progressFill->setVisible(false);
+        } else if (m_fields->progressFillHiddenByMod) {
+            if (m_progressFill) m_progressFill->setVisible(m_fields->progressFillWasVisible);
+            m_fields->progressFillHiddenByMod = false;
+        }
+
         const bool hideInfoLabel =
             Mod::get()->getSavedValue<bool>("hide-info-label", false);
 
@@ -2499,6 +2635,34 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         } else if (m_fields->infoLabelHiddenByMod) {
             if (m_infoLabel) m_infoLabel->setVisible(m_fields->infoLabelWasVisible);
             m_fields->infoLabelHiddenByMod = false;
+        }
+
+        if (auto* localMarkers = m_localDeathMarkerLayer) {
+            const bool hideLocal = Mod::get()->getSavedValue<bool>("hide-death-markers", false);
+            if (hideLocal) {
+                if (!m_fields->localDeathMarkersHiddenByMod) {
+                    m_fields->localDeathMarkersWasVisible = localMarkers->isVisible();
+                    m_fields->localDeathMarkersHiddenByMod = true;
+                }
+                localMarkers->setVisible(false);
+            } else if (m_fields->localDeathMarkersHiddenByMod) {
+                localMarkers->setVisible(m_fields->localDeathMarkersWasVisible);
+                m_fields->localDeathMarkersHiddenByMod = false;
+            }
+        }
+
+        if (auto* globalMarkers = m_globalDeathMarkerLayer) {
+            const bool hideGlobal = Mod::get()->getSavedValue<bool>("hide-death-markers", false);
+            if (hideGlobal) {
+                if (!m_fields->globalDeathMarkersHiddenByMod) {
+                    m_fields->globalDeathMarkersWasVisible = globalMarkers->isVisible();
+                    m_fields->globalDeathMarkersHiddenByMod = true;
+                }
+                globalMarkers->setVisible(false);
+            } else if (m_fields->globalDeathMarkersHiddenByMod) {
+                globalMarkers->setVisible(m_fields->globalDeathMarkersWasVisible);
+                m_fields->globalDeathMarkersHiddenByMod = false;
+            }
         }
     }
 };

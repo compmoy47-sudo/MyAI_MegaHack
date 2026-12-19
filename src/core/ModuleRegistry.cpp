@@ -87,6 +87,13 @@ namespace myai {
         add("visuals.no-camera-offset", "VISUALS", "No Camera Offset", "Block camera offset trigger effects.", ModuleState::Experimental);
         add("visuals.force-low-detail", "VISUALS", "Force Low Detail", "Force the built-in low-detail rendering flags on the active level.", ModuleState::Experimental);
         add("visuals.hide-onscreen-controls", "VISUALS", "Hide On-Screen Controls", "Hide and restore the touch control layer.", ModuleState::Experimental);
+        add("visuals.hide-attempt-label", "VISUALS", "Hide Attempt Label", "Hide and restore the attempt counter label.", ModuleState::Experimental);
+        add("visuals.hide-percentage-label", "VISUALS", "Hide Percentage Label", "Hide and restore the level percentage label.", ModuleState::Experimental);
+        add("visuals.hide-progress-fill", "VISUALS", "Hide Progress Fill", "Hide and restore only the progress bar fill.", ModuleState::Experimental);
+        add("visuals.hide-death-markers", "VISUALS", "Hide Death Markers", "Hide and restore local and global death markers.", ModuleState::Experimental);
+        add("player.hide-player-2", "PLAYER", "Hide Player 2", "Hide only the second player while preserving its prior visibility.", ModuleState::Experimental);
+        add("misc.hide-ground-1", "MISC", "Hide Ground 1", "Hide and restore the first ground layer.", ModuleState::Experimental);
+        add("misc.hide-ground-2", "MISC", "Hide Ground 2", "Hide and restore the second ground layer.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
         add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");

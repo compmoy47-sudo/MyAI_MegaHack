@@ -16,9 +16,9 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC. It can be opened from the main menu or the in-level pause screen.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
-- **Hide Attempts / Progress** is an experimental visual option. Its saved toggle hides the attempt and percentage labels after each PlayLayer update and restores their prior visibility when disabled.
-- **Hide Progress Bar** is an experimental visual option. It hides the progress bar and fill, restoring their prior visibility when disabled.
-- **Hide Info Label** is an experimental visual option. It hides the in-level info label, restoring its prior visibility when disabled.
+- **Hide Attempts / Progress**, **Hide Attempt Label** and **Hide Percentage Label** are experimental visual options. Each hides its selected HUD label(s) and restores prior visibility when disabled.
+- **Hide Progress Bar** and **Hide Progress Fill** are experimental visual options. They hide the whole bar or only its fill and restore prior visibility when disabled.
+- **Hide Info Label** and **Hide Death Markers** are experimental visual options. They hide the in-level info label or local/global death markers, restoring prior visibility when disabled.
 - **No Camera Zoom** is an experimental visual option. It blocks camera zoom trigger calls while enabled.
 - **No Camera Offset** is an experimental visual option. It blocks camera X/Y offset trigger calls while enabled.
 - **Force Low Detail** is an experimental visual option. It enables the built-in low-detail flags on the active level and restores their prior values when disabled.
@@ -33,7 +33,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Player Rotation** is an experimental player option. It forces the player's sprite rotation to zero while enabled.
 - **Player Scale** is an experimental player option. It cycles through 0.5×, 0.75×, 1.0×, 1.25×, 1.5× and 2.0× while preserving game-requested scale changes.
 - **Player Opacity** is an experimental player option. It cycles through 100%, 75%, 50%, 25% and 0% opacity while preserving game-requested opacity changes.
-- **Hide Player** is an experimental player option. It remembers the last game-requested visibility state while hidden and restores it when switched off.
+- **Hide Player** and **Hide Player 2** are experimental player options. They remember the last game-requested visibility state while hidden and restore it when switched off.
 - **No Gravity Flip** is an experimental player option. It blocks gravity-flip calls while enabled; enable before entering a level with gravity portals for predictable results.
 - **No Time Warp** is an experimental player option. It sends a normal 1× multiplier to time-warp updates while enabled; enable before entering a level with time-warp portals for predictable results.
 - **No Teleport** is an experimental player option. It blocks teleport portal movement while enabled.
@@ -53,7 +53,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Auto Clicker** is an experimental BOT option. It sends jump-button down/up events at selectable 5, 10, 15, 20 or 30 CPS and releases the button on death, pause, freeze or disable.
 - **Hold Jump** is an experimental BOT option. It suppresses the physical jump-release event after a jump press and releases the held state when disabled or when the active attempt pauses or ends.
 - **Quick Restart** is an experimental MISC action. It closes the MyAI window and calls the active PlayLayer reset method.
-- **Hide Background**, **Hide Ground** and **Hide Middleground** are experimental MISC visual options. Each hides the corresponding level layer and restores the visibility it observed before hiding.
+- **Hide Background**, **Hide Ground**, **Hide Ground 1**, **Hide Ground 2** and **Hide Middleground** are experimental MISC visual options. Each hides the corresponding level layer and restores the visibility it observed before hiding.
 - **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
 - **Disable Triggers** is an experimental gameplay option in MISC. It blocks trigger activation caused by player contact and can make levels unplayable; it is off by default.
 - **Hide Level Objects** is an experimental MISC visual option. It hides the regular and shader object layers while preserving and restoring their prior visibility.
