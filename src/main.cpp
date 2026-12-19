@@ -89,6 +89,7 @@ namespace {
             result.push_back({"speedhack", "Speedhack"});
             result.push_back({"instant-complete", "Instant Complete"});
             result.push_back({"quick-restart", "Quick Restart"});
+            result.push_back({"uncomplete-level", "Uncomplete Level"});
             return result;
         }();
         return options;
@@ -278,6 +279,12 @@ namespace {
         }
         if (key == "quick-restart") {
             if (auto* layer = PlayLayer::get()) layer->resetLevel();
+            return;
+        }
+        if (key == "uncomplete-level") {
+            if (auto* layer = PlayLayer::get(); layer && layer->m_level) {
+                GameStatsManager::sharedState()->uncompleteLevel(layer->m_level);
+            }
             return;
         }
 
@@ -868,6 +875,7 @@ protected:
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
     CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
+    CCMenuItemSpriteExtra* m_uncompleteLevelButton = nullptr;
     CCMenuItemSpriteExtra* m_hideBackgroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideGroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideMiddlegroundToggle = nullptr;
@@ -1999,6 +2007,26 @@ protected:
         }
     }
 
+    void updateUncompleteLevelButton() {
+        if (m_uncompleteLevelButton) {
+            m_buttonMenu->removeChild(m_uncompleteLevelButton, true);
+            m_uncompleteLevelButton = nullptr;
+        }
+        if (m_selectedCategory != 5) return;
+
+        auto sprite = ButtonSprite::create("UNCOMPLETE LEVEL");
+        if (!sprite) return;
+        sprite->setScale(.5f);
+
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onUncompleteLevel)
+        );
+        if (!button) return;
+
+        m_uncompleteLevelButton = button;
+        m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -336.f});
+    }
+
     void updateQuickRestartButton() {
         if (m_quickRestartButton) {
             m_buttonMenu->removeChild(m_quickRestartButton, true);
@@ -2290,6 +2318,7 @@ protected:
         updateAutoClickerControls();
         updateHoldJumpToggle();
         updateQuickRestartButton();
+        updateUncompleteLevelButton();
         updateWorldVisibilityToggles();
         updateIconBypassToggle();
     }
@@ -2382,6 +2411,14 @@ protected:
         const bool enabled = Mod::get()->getSavedValue<bool>("hide-middleground", false);
         Mod::get()->setSavedValue<bool>("hide-middleground", !enabled);
         updateCategory();
+    }
+
+    void onUncompleteLevel(CCObject*) {
+        if (auto* layer = PlayLayer::get(); layer && layer->m_level) {
+            GameStatsManager::sharedState()->uncompleteLevel(layer->m_level);
+            log::info("MyAI MegaHack: current level completion record was reset locally.");
+            updateCategory();
+        }
     }
 
     void onQuickRestart(CCObject*) {

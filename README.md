@@ -70,6 +70,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Auto Clicker** is an experimental BOT option. It sends jump-button down/up events at selectable 5, 10, 15, 20 or 30 CPS and releases the button on death, pause, freeze or disable.
 - **Hold Jump** is an experimental BOT option. It suppresses the physical jump-release event after a jump press and releases the held state when disabled or when the active attempt pauses or ends.
 - **Quick Restart** is an experimental MISC action. It closes the MyAI window and calls the active PlayLayer reset method.
+- **Uncomplete Level** is an experimental MISC action. It uses `GameStatsManager::uncompleteLevel` to reset the local completion record for the active level; it does not change server records.
 - **Hide Background**, **Hide Ground**, **Hide Ground 1**, **Hide Ground 2** and **Hide Middleground** are experimental MISC visual options. Each hides the corresponding level layer and restores the visibility it observed before hiding.
 - **Icon Bypass** is an experimental MISC option. It locally makes the game report icons and colors as unlocked to selection UI; it does not modify server purchases, account data or online entitlements.
 - **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
@@ -81,7 +82,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **113 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **114 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 
