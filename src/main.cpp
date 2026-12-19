@@ -79,6 +79,7 @@ protected:
     CCMenuItemSpriteExtra* m_hideMiddlegroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_showHitboxesToggle = nullptr;
     CCMenuItemSpriteExtra* m_showHitboxTrailToggle = nullptr;
+    CCMenuItemSpriteExtra* m_disableTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
@@ -824,6 +825,10 @@ protected:
             m_buttonMenu->removeChild(m_showHitboxTrailToggle, true);
             m_showHitboxTrailToggle = nullptr;
         }
+        if (m_disableTriggersToggle) {
+            m_buttonMenu->removeChild(m_disableTriggersToggle, true);
+            m_disableTriggersToggle = nullptr;
+        }
         if (m_selectedCategory != 5) return;
 
         auto sprite = ButtonSprite::create("QUICK RESTART");
@@ -904,6 +909,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -192.f});
             }
         }
+
+        const bool disableTriggers = Mod::get()->getSavedValue<bool>("disable-triggers", false);
+        auto triggersSprite = ButtonSprite::create(disableTriggers ? "TRIGGERS: OFF" : "TRIGGERS: ON");
+        if (triggersSprite) {
+            triggersSprite->setScale(.5f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                triggersSprite, this, menu_selector(FeaturePopup::onToggleDisableTriggers)
+            );
+            if (toggle) {
+                m_disableTriggersToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -226.f});
+            }
+        }
     }
 
     void updateCategory() {
@@ -940,6 +958,12 @@ protected:
     void onToggleHoldJump(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
         Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onToggleDisableTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-triggers", false);
+        Mod::get()->setSavedValue<bool>("disable-triggers", !enabled);
         updateCategory();
     }
 
@@ -1510,6 +1534,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         }
 
         GJBaseGameLayer::updateZoom(zoom, duration, easing, rate, uniqueID, controlID);
+    }
+
+    void playerTouchedTrigger(PlayerObject* player, EffectGameObject* object) {
+        if (Mod::get()->getSavedValue<bool>("disable-triggers", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::playerTouchedTrigger(player, object);
     }
 
     bool shouldDrawDebugHitboxes() {

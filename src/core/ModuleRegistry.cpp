@@ -92,6 +92,7 @@ namespace myai {
         add("misc.hide-middleground", "MISC", "Hide Middleground", "Hide and restore the middleground layer.", ModuleState::Experimental);
         add("misc.show-hitboxes", "MISC", "Show Hitboxes", "Enable the built-in hitbox debug rendering.", ModuleState::Experimental);
         add("misc.show-hitbox-trail", "MISC", "Show Hitbox Trail", "Enable the built-in hitbox trail rendering.", ModuleState::Experimental);
+        add("misc.disable-triggers", "MISC", "Disable Triggers", "Block trigger activation caused by player contact.", ModuleState::Experimental);
         add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 
