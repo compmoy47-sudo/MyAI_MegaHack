@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
@@ -389,6 +390,46 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         }
         if (m_percentageLabel) {
             m_percentageLabel->setVisible(!hideLabels);
+        }
+    }
+};
+
+class $modify(MyAI_PauseLayer, PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto menu = CCMenu::create();
+        if (!menu) return;
+
+        menu->setID("myai-pause-menu"_spr);
+        menu->setPosition({32.f, winSize.height - 32.f});
+
+        auto sprite = ButtonSprite::create(
+            "MyAI",
+            "goldFont.fnt",
+            "GJ_button_01.png",
+            0.6f
+        );
+        if (!sprite) return;
+
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(MyAI_PauseLayer::onOpenMyAI)
+        );
+        if (!button) return;
+
+        menu->addChild(button);
+        this->addChild(menu, 100);
+    }
+
+    void onOpenMyAI(CCObject*) {
+        auto popup = FeaturePopup::create();
+        if (popup) {
+            popup->show();
+        } else {
+            log::error("MyAI MegaHack: failed to create the in-level feature window.");
         }
     }
 };
