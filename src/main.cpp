@@ -830,7 +830,7 @@ protected:
         Popup::visit();
     }
 
-    bool init() {
+    bool init() override {
         if (!Popup::init(460.f, 720.f)) {
             return false;
         }
