@@ -52,6 +52,7 @@ protected:
     Label* m_categoryLabel = nullptr;
     Label* m_featureList = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
+    CCMenuItemSpriteExtra* m_disableShakeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
@@ -144,7 +145,31 @@ protected:
         if (!toggle) return;
 
         m_noDeathEffectToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -92.f});
+    }
+
+    void updateDisableShakeToggle() {
+        if (m_disableShakeToggle) {
+            m_buttonMenu->removeChild(m_disableShakeToggle, true);
+            m_disableShakeToggle = nullptr;
+        }
+
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-shake", false);
+        auto sprite = ButtonSprite::create(enabled ? "DISABLE SHAKE: ON" : "DISABLE SHAKE: OFF");
+        if (!sprite) return;
+        sprite->setScale(.52f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(FeaturePopup::onToggleDisableShake)
+        );
+        if (!toggle) return;
+
+        m_disableShakeToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -119.f});
     }
 
     void updateHideAttemptsToggle() {
@@ -249,8 +274,15 @@ protected:
             m_featureList->setText(buildCategoryText(category));
         }
         updateNoDeathEffectToggle();
+        updateDisableShakeToggle();
         updatePlayerToggles();
         updateHideAttemptsToggle();
+    }
+
+    void onToggleDisableShake(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-shake", false);
+        Mod::get()->setSavedValue<bool>("disable-shake", !enabled);
+        updateCategory();
     }
 
     void onToggleNoclip(CCObject*) {
@@ -326,11 +358,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
     }
+
+    void shakeCamera(float duration, float strength, float interval) {
+        if (Mod::get()->getSavedValue<bool>("disable-shake", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::shakeCamera(duration, strength, interval);
+    }
 };
 
 class $modify(MyAI_PlayLayer, PlayLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* object) {
-        if (Mod::get()->getSavedValue<bool>("noclip", false)) {
+        if (Mod::get()->getSavedValue<bool>("noclip", false) &&
+            player && !m_levelEndAnimationStarted) {
             return;
         }
 
@@ -340,15 +381,14 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 
-        if (!Mod::get()->getSavedValue<bool>("hide-attempts-progress", false)) {
-            return;
-        }
+        const bool hideLabels =
+            Mod::get()->getSavedValue<bool>("hide-attempts-progress", false);
 
         if (m_attemptLabel) {
-            m_attemptLabel->setVisible(false);
+            m_attemptLabel->setVisible(!hideLabels);
         }
         if (m_percentageLabel) {
-            m_percentageLabel->setVisible(false);
+            m_percentageLabel->setVisible(!hideLabels);
         }
     }
 };

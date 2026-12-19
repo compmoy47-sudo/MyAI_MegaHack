@@ -37,7 +37,7 @@ namespace myai {
         add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
         add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.");
         add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Experimental);
-        add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.");
+        add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");
