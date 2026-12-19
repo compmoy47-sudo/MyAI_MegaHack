@@ -74,6 +74,9 @@ protected:
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
     CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
+    CCMenuItemSpriteExtra* m_hideBackgroundToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideGroundToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideMiddlegroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
@@ -777,6 +780,18 @@ protected:
             m_buttonMenu->removeChild(m_quickRestartButton, true);
             m_quickRestartButton = nullptr;
         }
+        if (m_hideBackgroundToggle) {
+            m_buttonMenu->removeChild(m_hideBackgroundToggle, true);
+            m_hideBackgroundToggle = nullptr;
+        }
+        if (m_hideGroundToggle) {
+            m_buttonMenu->removeChild(m_hideGroundToggle, true);
+            m_hideGroundToggle = nullptr;
+        }
+        if (m_hideMiddlegroundToggle) {
+            m_buttonMenu->removeChild(m_hideMiddlegroundToggle, true);
+            m_hideMiddlegroundToggle = nullptr;
+        }
         if (m_selectedCategory != 5) return;
 
         auto sprite = ButtonSprite::create("QUICK RESTART");
@@ -790,6 +805,47 @@ protected:
 
         m_quickRestartButton = button;
         m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -90.f});
+    }
+
+    void updateWorldVisibilityToggles() {
+        const bool hideBackground = Mod::get()->getSavedValue<bool>("hide-background", false);
+        auto backgroundSprite = ButtonSprite::create(hideBackground ? "BACKGROUND: OFF" : "BACKGROUND: ON");
+        if (backgroundSprite) {
+            backgroundSprite->setScale(.5f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                backgroundSprite, this, menu_selector(FeaturePopup::onToggleHideBackground)
+            );
+            if (toggle) {
+                m_hideBackgroundToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -124.f});
+            }
+        }
+
+        const bool hideGround = Mod::get()->getSavedValue<bool>("hide-ground", false);
+        auto groundSprite = ButtonSprite::create(hideGround ? "GROUND: OFF" : "GROUND: ON");
+        if (groundSprite) {
+            groundSprite->setScale(.5f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                groundSprite, this, menu_selector(FeaturePopup::onToggleHideGround)
+            );
+            if (toggle) {
+                m_hideGroundToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -124.f});
+            }
+        }
+
+        const bool hideMiddleground = Mod::get()->getSavedValue<bool>("hide-middleground", false);
+        auto mgSprite = ButtonSprite::create(hideMiddleground ? "MIDGROUND: OFF" : "MIDGROUND: ON");
+        if (mgSprite) {
+            mgSprite->setScale(.5f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                mgSprite, this, menu_selector(FeaturePopup::onToggleHideMiddleground)
+            );
+            if (toggle) {
+                m_hideMiddlegroundToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -158.f});
+            }
+        }
     }
 
     void updateCategory() {
@@ -819,11 +875,30 @@ protected:
         updateAutoClickerControls();
         updateHoldJumpToggle();
         updateQuickRestartButton();
+        updateWorldVisibilityToggles();
     }
 
     void onToggleHoldJump(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
         Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideBackground(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-background", false);
+        Mod::get()->setSavedValue<bool>("hide-background", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideGround(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-ground", false);
+        Mod::get()->setSavedValue<bool>("hide-ground", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideMiddleground(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-middleground", false);
+        Mod::get()->setSavedValue<bool>("hide-middleground", !enabled);
         updateCategory();
     }
 
@@ -1164,7 +1239,59 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool autoClickerHeld = false;
         bool holdJumpLatched = false;
         double nextAutoCheckpointTime = 0.0;
+        bool backgroundHiddenByMod = false;
+        bool backgroundWasVisible = true;
+        bool ground1HiddenByMod = false;
+        bool ground1WasVisible = true;
+        bool ground2HiddenByMod = false;
+        bool ground2WasVisible = true;
+        bool middlegroundHiddenByMod = false;
+        bool middlegroundWasVisible = true;
     };
+
+    void syncNodeVisibility(
+        CCNode* node, bool hide, bool& hiddenByMod, bool& previousVisibility
+    ) {
+        if (!node) return;
+
+        if (hide) {
+            if (!hiddenByMod) {
+                previousVisibility = node->isVisible();
+                hiddenByMod = true;
+            }
+            node->setVisible(false);
+        } else if (hiddenByMod) {
+            node->setVisible(previousVisibility);
+            hiddenByMod = false;
+        }
+    }
+
+    void applyWorldVisibility() {
+        syncNodeVisibility(
+            m_background,
+            Mod::get()->getSavedValue<bool>("hide-background", false),
+            m_fields->backgroundHiddenByMod,
+            m_fields->backgroundWasVisible
+        );
+        syncNodeVisibility(
+            m_groundLayer,
+            Mod::get()->getSavedValue<bool>("hide-ground", false),
+            m_fields->ground1HiddenByMod,
+            m_fields->ground1WasVisible
+        );
+        syncNodeVisibility(
+            m_groundLayer2,
+            Mod::get()->getSavedValue<bool>("hide-ground", false),
+            m_fields->ground2HiddenByMod,
+            m_fields->ground2WasVisible
+        );
+        syncNodeVisibility(
+            m_middleground,
+            Mod::get()->getSavedValue<bool>("hide-middleground", false),
+            m_fields->middlegroundHiddenByMod,
+            m_fields->middlegroundWasVisible
+        );
+    }
 
     void handleButton(bool down, int button, bool isPlayer1) {
         const bool isJumpButton = button == static_cast<int>(PlayerButton::Jump) && isPlayer1;
@@ -1264,10 +1391,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_fields->autoClickerTimer = 0.f;
         }
 
-        if (frozen) return;
+        if (frozen) {
+            applyWorldVisibility();
+            return;
+        }
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+        applyWorldVisibility();
     }
 
     void updateCameraOffsetX(float offsetX, float duration, int easingType, float easingRate, int uniqueID, int controlID) {
