@@ -67,6 +67,7 @@ namespace myai {
         add("visuals.no-camera-zoom", "VISUALS", "No Camera Zoom", "Block camera zoom triggers.", ModuleState::Experimental);
         add("visuals.no-camera-offset", "VISUALS", "No Camera Offset", "Block camera offset trigger effects.", ModuleState::Experimental);
         add("visuals.force-low-detail", "VISUALS", "Force Low Detail", "Force the built-in low-detail rendering flags on the active level.", ModuleState::Experimental);
+        add("visuals.hide-onscreen-controls", "VISUALS", "Hide On-Screen Controls", "Hide and restore the touch control layer.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
         add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");

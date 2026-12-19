@@ -73,6 +73,7 @@ protected:
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraOffsetToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideControlsToggle = nullptr;
     CCMenuItemSpriteExtra* m_forceLdmToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
@@ -412,6 +413,10 @@ protected:
             m_buttonMenu->removeChild(m_noCameraOffsetToggle, true);
             m_noCameraOffsetToggle = nullptr;
         }
+        if (m_hideControlsToggle) {
+            m_buttonMenu->removeChild(m_hideControlsToggle, true);
+            m_hideControlsToggle = nullptr;
+        }
         if (m_forceLdmToggle) {
             m_buttonMenu->removeChild(m_forceLdmToggle, true);
             m_forceLdmToggle = nullptr;
@@ -545,6 +550,19 @@ protected:
             if (button) {
                 m_forceLdmToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -276.f});
+            }
+        }
+
+        const bool hideControls = Mod::get()->getSavedValue<bool>("hide-onscreen-controls", false);
+        auto controlsSprite = ButtonSprite::create(hideControls ? "CONTROLS: OFF" : "CONTROLS: ON");
+        if (controlsSprite) {
+            controlsSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                controlsSprite, this, menu_selector(FeaturePopup::onToggleHideControls)
+            );
+            if (button) {
+                m_hideControlsToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -304.f});
             }
         }
     }
@@ -1230,6 +1248,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleHideControls(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-onscreen-controls", false);
+        Mod::get()->setSavedValue<bool>("hide-onscreen-controls", !enabled);
+        updateCategory();
+    }
+
     void onToggleForceLdm(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("force-low-detail", false);
         Mod::get()->setSavedValue<bool>("force-low-detail", !enabled);
@@ -1602,6 +1626,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool inShaderLayerWasVisible = true;
         bool aboveShaderLayerHiddenByMod = false;
         bool aboveShaderLayerWasVisible = true;
+        bool uiLayerHiddenByMod = false;
+        bool uiLayerWasVisible = true;
     };
 
     void syncNodeVisibility(
@@ -1662,6 +1688,12 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_aboveShaderObjectLayer, hideObjects,
             m_fields->aboveShaderLayerHiddenByMod,
             m_fields->aboveShaderLayerWasVisible
+        );
+        syncNodeVisibility(
+            m_uiLayer,
+            Mod::get()->getSavedValue<bool>("hide-onscreen-controls", false),
+            m_fields->uiLayerHiddenByMod,
+            m_fields->uiLayerWasVisible
         );
     }
 
