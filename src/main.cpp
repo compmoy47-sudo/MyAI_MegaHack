@@ -4,6 +4,7 @@
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/GameManager.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
@@ -38,6 +39,7 @@ namespace {
         "no-shaders", "no-player-glow", "no-particles", "no-glow",
         "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
+        "icon-bypass",
         "show-best-run", "show-attempt-counter",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
@@ -218,6 +220,7 @@ namespace {
             "noclip", "freeze-player", "auto-clicker", "hold-jump", "auto-retry",
             "auto-checkpoint", "auto-practice", "no-respawn-delay",
             "no-gravity-flip", "no-time-warp", "no-mode-portals", "no-teleport",
+            "icon-bypass",
             "no-gameplay-rotation", "no-dual-mode", "no-reverse", "no-orbs",
             "disable-triggers"
         };
@@ -911,6 +914,7 @@ protected:
     CCMenuItemSpriteExtra* m_noPlayerGlowToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesGlobalToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGlowGlobalToggle = nullptr;
+    CCMenuItemSpriteExtra* m_iconBypassToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
@@ -2209,6 +2213,27 @@ protected:
         }
     }
 
+    void updateIconBypassToggle() {
+        if (m_iconBypassToggle) {
+            m_buttonMenu->removeChild(m_iconBypassToggle, true);
+            m_iconBypassToggle = nullptr;
+        }
+        if (m_selectedCategory != 5) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("icon-bypass", false);
+        auto sprite = ButtonSprite::create(enabled ? "ICON BYPASS: ON" : "ICON BYPASS: OFF");
+        if (!sprite) return;
+        sprite->setScale(.5f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleIconBypass)
+        );
+        if (!toggle) return;
+
+        m_iconBypassToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -306.f});
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -2242,6 +2267,13 @@ protected:
         updateHoldJumpToggle();
         updateQuickRestartButton();
         updateWorldVisibilityToggles();
+        updateIconBypassToggle();
+    }
+
+    void onToggleIconBypass(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("icon-bypass", false);
+        Mod::get()->setSavedValue<bool>("icon-bypass", !enabled);
+        updateCategory();
     }
 
     void onToggleHoldJump(CCObject*) {
@@ -2775,6 +2807,24 @@ public:
 
         delete popup;
         return nullptr;
+    }
+};
+
+class $modify(MyAI_GameManager, GameManager) {
+    bool isIconUnlocked(int id, IconType type) {
+        if (Mod::get()->getSavedValue<bool>("icon-bypass", false)) {
+            return true;
+        }
+
+        return GameManager::isIconUnlocked(id, type);
+    }
+
+    bool isColorUnlocked(int id, UnlockType type) {
+        if (Mod::get()->getSavedValue<bool>("icon-bypass", false)) {
+            return true;
+        }
+
+        return GameManager::isColorUnlocked(id, type);
     }
 };
 

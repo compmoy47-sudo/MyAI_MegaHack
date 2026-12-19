@@ -125,10 +125,11 @@ namespace myai {
 
         // MISC
         add("misc.unlock-all", "MISC", "Unlock All", "Unlock supported local progression content.");
-        add("misc.icons-colors", "MISC", "Unlock Icons / Colors", "Unlock supported icon and color options.");
+        add("misc.icons-colors", "MISC", "Unlock Icons / Colors", "Unlock supported icon and color options.", ModuleState::Experimental);
         add("misc.hide-pause-menu", "MISC", "Hide Pause Menu", "Hide the standard pause menu.");
         add("misc.custom-pause-menu", "MISC", "Custom Pause Menu", "Replace the pause menu presentation.");
         add("misc.quick-restart", "MISC", "Quick Restart", "Restart the current attempt.", ModuleState::Experimental);
+        add("misc.icon-bypass", "MISC", "Icon Bypass", "Locally report all icons and colors as unlocked in selection interfaces.", ModuleState::Experimental);
         add("misc.hide-background", "MISC", "Hide Background", "Hide and restore the level background.", ModuleState::Experimental);
         add("misc.hide-ground", "MISC", "Hide Ground", "Hide and restore both ground layers.", ModuleState::Experimental);
         add("misc.hide-middleground", "MISC", "Hide Middleground", "Hide and restore the middleground layer.", ModuleState::Experimental);
