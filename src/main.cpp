@@ -67,18 +67,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 300.f)) {
+        if (!Popup::init(460.f, 340.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 300.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 340.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 248.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 288.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
