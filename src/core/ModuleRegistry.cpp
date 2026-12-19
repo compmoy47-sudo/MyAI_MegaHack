@@ -33,6 +33,7 @@ namespace myai {
         add("player.no-time-warp", "PLAYER", "No Time Warp", "Neutralize time-warp portal multipliers.", ModuleState::Experimental);
         add("player.no-teleport", "PLAYER", "No Teleport", "Block teleport portal movement.", ModuleState::Experimental);
         add("player.no-gameplay-rotation", "PLAYER", "No Gameplay Rotation", "Block gameplay rotation triggers.", ModuleState::Experimental);
+        add("player.no-mode-portals", "PLAYER", "No Mode Portals", "Block entry into ship, wave, UFO, robot, ball, spider and swing modes.", ModuleState::Experimental);
         add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.", ModuleState::Experimental);
 
         // GAMEPLAY

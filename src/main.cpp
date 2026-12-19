@@ -66,6 +66,7 @@ protected:
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noModePortalsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTeleportToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
@@ -94,18 +95,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 520.f)) {
+        if (!Popup::init(460.f, 560.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 520.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 560.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 468.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 508.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -582,6 +583,10 @@ protected:
             m_buttonMenu->removeChild(m_noGameplayRotationToggle, true);
             m_noGameplayRotationToggle = nullptr;
         }
+        if (m_noModePortalsToggle) {
+            m_buttonMenu->removeChild(m_noModePortalsToggle, true);
+            m_noModePortalsToggle = nullptr;
+        }
 
         if (m_selectedCategory != 0) return;
 
@@ -705,6 +710,19 @@ protected:
             if (button) {
                 m_noGameplayRotationToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -224.f});
+            }
+        }
+
+        const bool noModePortals = Mod::get()->getSavedValue<bool>("no-mode-portals", false);
+        auto modeSprite = ButtonSprite::create(noModePortals ? "MODE PORTALS: OFF" : "MODE PORTALS: ON");
+        if (modeSprite) {
+            modeSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                modeSprite, this, menu_selector(FeaturePopup::onToggleNoModePortals)
+            );
+            if (button) {
+                m_noModePortalsToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -250.f});
             }
         }
     }
@@ -1083,6 +1101,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoModePortals(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-mode-portals", false);
+        Mod::get()->setSavedValue<bool>("no-mode-portals", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoTeleport(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-teleport", false);
         Mod::get()->setSavedValue<bool>("no-teleport", !enabled);
@@ -1315,6 +1339,62 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     void playBumpEffect(int objectType, GameObject* object) {
         if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
         PlayerObject::playBumpEffect(objectType, object);
+    }
+
+    void toggleBirdMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleBirdMode(enable, noEffects);
+    }
+
+    void toggleDartMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleDartMode(enable, noEffects);
+    }
+
+    void toggleFlyMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleFlyMode(enable, noEffects);
+    }
+
+    void toggleRobotMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleRobotMode(enable, noEffects);
+    }
+
+    void toggleRollMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleRollMode(enable, noEffects);
+    }
+
+    void toggleSpiderMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleSpiderMode(enable, noEffects);
+    }
+
+    void toggleSwingMode(bool enable, bool noEffects) {
+        if (enable && Mod::get()->getSavedValue<bool>("no-mode-portals", false)) {
+            return;
+        }
+
+        PlayerObject::toggleSwingMode(enable, noEffects);
     }
 
     void flipGravity(bool flip, bool noEffects) {

@@ -34,6 +34,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Time Warp** is an experimental player option. It sends a normal 1× multiplier to time-warp updates while enabled; enable before entering a level with time-warp portals for predictable results.
 - **No Teleport** is an experimental player option. It blocks teleport portal movement while enabled.
 - **No Gameplay Rotation** is an experimental player option. It blocks gameplay rotation trigger calls while enabled.
+- **No Mode Portals** is an experimental player option. It blocks activation of ship, wave, UFO, robot, ball, spider and swing forms while allowing mode-exit calls. It may make levels designed around those forms impossible to complete.
 - **Instant Complete** is an experimental action available from `GAMEPLAY`. It invokes the active PlayLayer's level-completion method; use only in test/local contexts until runtime behaviour is confirmed.
 - **Auto Retry** is an experimental gameplay option. After a player death, it schedules a delayed restart and checks that the setting remains enabled and the same PlayLayer is still active.
 - **Auto Checkpoint** is an experimental gameplay option. It places a checkpoint every five seconds while Practice Mode is active, the player is alive, and the level is not paused.
@@ -51,7 +52,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The thirty-eight experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The thirty-nine experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 
