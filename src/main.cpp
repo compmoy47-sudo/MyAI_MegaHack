@@ -783,10 +783,10 @@ protected:
 
 public:
     bool init() override {
-        if (!Popup::init(520.f, 600.f)) return false;
+        if (!Popup::init(520.f, 760.f)) return false;
         m_bgSprite->setVisible(false);
 
-        m_background = CCLayerColor::create(getPanelColor(), 520.f, 600.f);
+        m_background = CCLayerColor::create(getPanelColor(), 520.f, 760.f);
         if (!m_background) return false;
         m_mainLayer->addChildAtPosition(m_background, Anchor::Center);
         m_background->setZOrder(-2);
@@ -797,7 +797,7 @@ public:
         m_pageLabel = Label::create("GENERAL", getUIFont());
         m_pageLabel->setScale(.64f);
         m_pageLabel->setColor(getAccentColor());
-        m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, {0.f, 145.f});
+        m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, {0.f, 245.f});
 
         m_profileNameInput = TextInput::create(260.f, uiText("Profile name", "Название профиля"), "chatFont.fnt");
         if (m_profileNameInput) {
