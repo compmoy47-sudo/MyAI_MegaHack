@@ -232,6 +232,7 @@ namespace {
         "no-shaders", "no-player-glow", "no-particles", "no-glow",
         "no-wave-trail", "no-wave-pulse", "solid-wave-trail", "force-visibility",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
+        "speedhack-audio",
         "icon-bypass",
         "show-best-run", "show-attempt-counter", "show-custom-text",
         "force-low-detail", "freeze-player", "hide-attempt-label",
@@ -359,6 +360,21 @@ namespace {
             director->setAnimationInterval(g_myaiOriginalFrameInterval);
         } else {
             director->setAnimationInterval(1.0 / static_cast<double>(FPS_TARGETS[index]));
+        }
+    }
+
+    void syncSpeedhackAudio(float speedFactor, bool isGameplayActive) {
+        static float lastAppliedPitch = -1.f;
+
+        const bool syncAudio = isGameplayActive &&
+            Mod::get()->getSavedValue<bool>("speedhack-audio", false);
+        const float targetPitch = syncAudio ? speedFactor : 1.f;
+
+        if (std::abs(targetPitch - lastAppliedPitch) < .001f) return;
+
+        if (auto* engine = FMODAudioEngine::sharedEngine()) {
+            engine->setChannelPitch(0, AudioTargetType::MusicChannel, targetPitch);
+            lastAppliedPitch = targetPitch;
         }
     }
 
@@ -746,6 +762,11 @@ protected:
                     fmt::format("FPS Bypass: {}", labels[index]),
                     0.f, 95.f, menu_selector(SystemPopup::onCycleFPSCap), .58f
                 );
+                addControl(
+                    fmt::format("{}: {}", uiText("Speedhack Audio", "Аудио Speedhack"),
+                        Mod::get()->getSavedValue<bool>("speedhack-audio", false) ? "ON" : "OFF"),
+                    0.f, 45.f, menu_selector(SystemPopup::onToggleSpeedhackAudio), .58f
+                );
                 if (m_infoLabel) m_infoLabel->setString(uiText(
                     "Sets the Cocos render interval. VSync and 240 TPS physics are separate.",
                     "Меняет интервал отрисовки Cocos. VSync и физические 240 TPS — отдельно."
@@ -1078,6 +1099,12 @@ public:
     void onToggleAttemptCounter(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("show-attempt-counter", false);
         Mod::get()->setSavedValue<bool>("show-attempt-counter", !enabled);
+        refreshPage();
+    }
+
+    void onToggleSpeedhackAudio(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("speedhack-audio", false);
+        Mod::get()->setSavedValue<bool>("speedhack-audio", !enabled);
         refreshPage();
     }
 
@@ -4080,12 +4107,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_fields->autoClickerTimer = 0.f;
         }
 
+        const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
+        syncSpeedhackAudio(factor, isActivePlayLayer && !frozen);
+
         if (frozen) {
             applyWorldVisibility();
             return;
         }
 
-        const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
         applyWorldVisibility();
     }
