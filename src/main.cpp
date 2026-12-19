@@ -1,5 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/ui/Label.hpp>
+#include <Geode/ui/Popup.hpp>
+
 #include <sstream>
 #include <string>
 
@@ -8,39 +11,143 @@
 using namespace geode::prelude;
 
 namespace {
-    const char* stateLabel(myai::ModuleState state) {
-        switch (state) {
-            case myai::ModuleState::Available: return "<cg>READY</c>";
-            case myai::ModuleState::Experimental: return "<cy>TESTING</c>";
-            default: return "<cr>NOT IMPLEMENTED</c>";
-        }
-    }
+    static constexpr const char* CATEGORIES[] = {
+        "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC"
+    };
 
-    std::string buildCatalogueText() {
+    std::string buildCategoryText(const std::string& category) {
         auto const& modules = myai::ModuleRegistry::get().modules();
-        static constexpr const char* categories[] = {
-            "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC"
-        };
-
         std::ostringstream out;
-        out << "MyAI MegaHack 1.0\n";
-        out << "Feature catalogue: " << modules.size() << " entries\n\n";
+        size_t count = 0;
 
-        for (auto const* category : categories) {
-            out << "<cy>" << category << "</c>\n";
-            for (auto const& module : modules) {
-                if (module.category != category) continue;
-                out << (module.state == myai::ModuleState::Available ? "<cg>[+]</c> " : "<cr>[-]</c> ");
-                out << module.name << "  " << stateLabel(module.state) << "\n";
+        for (auto const& module : modules) {
+            if (module.category != category) continue;
+
+            ++count;
+            const char* status = "DISABLED — NOT IMPLEMENTED";
+            if (module.state == myai::ModuleState::Available) {
+                status = "READY";
+            } else if (module.state == myai::ModuleState::Experimental) {
+                status = "EXPERIMENTAL";
             }
-            out << "\n";
+
+            out << module.name << "\n";
+            out << "  " << status << "\n\n";
         }
 
-        out << "Features marked NOT IMPLEMENTED are deliberately disabled. ";
-        out << "They will become available only after implementation and testing.";
+        if (count == 0) {
+            out << "No features in this category yet.";
+        }
+
         return out.str();
     }
 }
+
+class FeaturePopup final : public Popup {
+protected:
+    Label* m_categoryLabel = nullptr;
+    Label* m_featureList = nullptr;
+    size_t m_selectedCategory = 0;
+
+    bool init() {
+        if (!Popup::init(460.f, 300.f)) {
+            return false;
+        }
+
+        // Draw a consistent dark panel instead of the default bright popup frame.
+        m_bgSprite->setVisible(false);
+
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 300.f);
+        m_mainLayer->addChildAtPosition(background, Anchor::Center, {}, -2);
+
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 248.f);
+        m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f}, -1);
+
+        this->setTitle("MyAI MegaHack", "goldFont.fnt", .62f, 19.f);
+
+        m_categoryLabel = Label::create("PLAYER", "goldFont.fnt");
+        if (!m_categoryLabel) return false;
+        m_categoryLabel->setScale(.52f);
+        m_mainLayer->addChildAtPosition(m_categoryLabel, Anchor::Center, {82.f, 87.f});
+
+        m_featureList = Label::create("", "chatFont.fnt");
+        if (!m_featureList) return false;
+        m_featureList->setAlignment(Label::Alignment::Left);
+        m_featureList->setMaxWidth(282.f);
+        m_featureList->setScale(.58f);
+        m_mainLayer->addChildAtPosition(m_featureList, Anchor::Center, {86.f, -13.f});
+
+        auto footer = Label::create(
+            "Only implemented and tested features will be enabled.",
+            "chatFont.fnt"
+        );
+        if (footer) {
+            footer->setScale(.38f);
+            footer->setColor({175, 184, 198});
+            m_mainLayer->addChildAtPosition(footer, Anchor::Bottom, {0.f, 12.f});
+        }
+
+        for (size_t i = 0; i < std::size(CATEGORIES); ++i) {
+            auto sprite = ButtonSprite::create(CATEGORIES[i]);
+            if (!sprite) continue;
+            sprite->setScale(.68f);
+
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite,
+                this,
+                menu_selector(FeaturePopup::onCategory)
+            );
+            if (!button) continue;
+
+            button->setTag(static_cast<int>(i));
+            m_buttonMenu->addChildAtPosition(
+                button,
+                Anchor::Center,
+                {-169.f, 70.f - static_cast<float>(i) * 29.f}
+            );
+        }
+
+        updateCategory();
+        return true;
+    }
+
+    void updateCategory() {
+        if (m_selectedCategory >= std::size(CATEGORIES)) {
+            m_selectedCategory = 0;
+        }
+
+        const std::string category = CATEGORIES[m_selectedCategory];
+        if (m_categoryLabel) {
+            m_categoryLabel->setText(category);
+        }
+        if (m_featureList) {
+            m_featureList->setText(buildCategoryText(category));
+        }
+    }
+
+    void onCategory(CCObject* sender) {
+        auto node = static_cast<CCNode*>(sender);
+        if (!node) return;
+
+        const int tag = node->getTag();
+        if (tag < 0 || static_cast<size_t>(tag) >= std::size(CATEGORIES)) return;
+
+        m_selectedCategory = static_cast<size_t>(tag);
+        updateCategory();
+    }
+
+public:
+    static FeaturePopup* create() {
+        auto popup = new FeaturePopup();
+        if (popup && popup->init()) {
+            popup->autorelease();
+            return popup;
+        }
+
+        delete popup;
+        return nullptr;
+    }
+};
 
 class $modify(MyAI_MenuLayer, MenuLayer) {
     bool init() {
@@ -75,13 +182,12 @@ class $modify(MyAI_MenuLayer, MenuLayer) {
     }
 
     void onMyAI(CCObject*) {
-        auto text = buildCatalogueText();
-        auto alert = FLAlertLayer::create(
-            "MyAI MegaHack",
-            text.c_str(),
-            "Close"
-        );
-        if (alert) alert->show();
+        auto popup = FeaturePopup::create();
+        if (popup) {
+            popup->show();
+        } else {
+            log::error("MyAI MegaHack: failed to create the feature window.");
+        }
     }
 };
 
