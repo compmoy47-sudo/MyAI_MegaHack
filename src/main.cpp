@@ -499,7 +499,7 @@ protected:
     }
 
 public:
-    bool init() {
+    bool init() override {
         if (!Popup::init(520.f, 540.f)) return false;
         m_bgSprite->setVisible(false);
 
