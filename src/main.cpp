@@ -815,16 +815,6 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         PlayerObject::playBumpEffect(objectType, object);
     }
 
-    void playBurstEffect() {
-        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
-        PlayerObject::playBurstEffect();
-    }
-
-    void flashPlayer(float duration, float delay, ccColor3B mainColor, ccColor3B secondColor) {
-        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
-        PlayerObject::flashPlayer(duration, delay, mainColor, secondColor);
-    }
-
     void flipGravity(bool flip, bool noEffects) {
         if (Mod::get()->getSavedValue<bool>("no-gravity-flip", false)) {
             return;
