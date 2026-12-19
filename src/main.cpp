@@ -724,7 +724,7 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
 
         if (!Mod::get()->getSavedValue<bool>("auto-retry", false)) return;
         if (PlayLayer::get() != this) return;
-        if (!this->isGameplayActive()) return;
+        if (m_hasCompletedLevel || m_isPaused) return;
 
         this->resetLevel();
     }
