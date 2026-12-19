@@ -309,13 +309,13 @@ protected:
         );
         mod->setSavedValue<bool>(fmt::format("myai-profile-{}-exists", slot), true);
 
-        if (m_infoLabel) m_infoLabel->setString(fmt::format("Saved profile slot {}.", slot));
+        if (m_infoLabel) m_infoLabel->setText(fmt::format("Saved profile slot {}.", slot));
     }
 
     void loadProfile(int slot) {
         auto mod = Mod::get();
         if (!mod->getSavedValue<bool>(fmt::format("myai-profile-{}-exists", slot), false)) {
-            if (m_infoLabel) m_infoLabel->setString(fmt::format("Profile slot {} is empty.", slot));
+            if (m_infoLabel) m_infoLabel->setText(fmt::format("Profile slot {} is empty.", slot));
             return;
         }
 
@@ -332,7 +332,7 @@ protected:
             fmt::format("myai-profile-{}-name", slot), fmt::format("Profile {}", slot)
         );
         if (m_profileNameInput) m_profileNameInput->setString(name);
-        if (m_infoLabel) m_infoLabel->setString(fmt::format("Loaded: {}", name));
+        if (m_infoLabel) m_infoLabel->setText(fmt::format("Loaded: {}", name));
     }
 
     void refreshPage() {
