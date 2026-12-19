@@ -671,11 +671,11 @@ protected:
         }
 
         const bool noGameplayRotation = Mod::get()->getSavedValue<bool>("no-gameplay-rotation", false);
-        auto rotationSprite = ButtonSprite::create(noGameplayRotation ? "ROTATE: OFF" : "ROTATE: ON");
-        if (rotationSprite) {
-            rotationSprite->setScale(.5f);
+        auto gameplayRotationSprite = ButtonSprite::create(noGameplayRotation ? "ROTATE: OFF" : "ROTATE: ON");
+        if (gameplayRotationSprite) {
+            gameplayRotationSprite->setScale(.5f);
             auto button = CCMenuItemSpriteExtra::create(
-                rotationSprite, this, menu_selector(FeaturePopup::onToggleNoGameplayRotation)
+                gameplayRotationSprite, this, menu_selector(FeaturePopup::onToggleNoGameplayRotation)
             );
             if (button) {
                 m_noGameplayRotationToggle = button;
