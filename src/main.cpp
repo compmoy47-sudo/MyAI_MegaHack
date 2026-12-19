@@ -73,6 +73,7 @@ protected:
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraOffsetToggle = nullptr;
+    CCMenuItemSpriteExtra* m_forceLdmToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
@@ -411,6 +412,10 @@ protected:
             m_buttonMenu->removeChild(m_noCameraOffsetToggle, true);
             m_noCameraOffsetToggle = nullptr;
         }
+        if (m_forceLdmToggle) {
+            m_buttonMenu->removeChild(m_forceLdmToggle, true);
+            m_forceLdmToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -527,6 +532,19 @@ protected:
             if (button) {
                 m_noCameraOffsetToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -246.f});
+            }
+        }
+
+        const bool forceLdm = Mod::get()->getSavedValue<bool>("force-low-detail", false);
+        auto ldmSprite = ButtonSprite::create(forceLdm ? "LOW DETAIL: ON" : "LOW DETAIL: OFF");
+        if (ldmSprite) {
+            ldmSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                ldmSprite, this, menu_selector(FeaturePopup::onToggleForceLdm)
+            );
+            if (button) {
+                m_forceLdmToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -276.f});
             }
         }
     }
@@ -1212,6 +1230,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleForceLdm(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("force-low-detail", false);
+        Mod::get()->setSavedValue<bool>("force-low-detail", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoCameraOffset(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-offset", false);
         Mod::get()->setSavedValue<bool>("no-camera-offset", !enabled);
@@ -1560,6 +1584,9 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         float autoClickerTimer = 0.f;
         bool autoClickerHeld = false;
         bool holdJumpLatched = false;
+        bool lowDetailOverrideApplied = false;
+        bool originalLowDetailMode = false;
+        bool originalExtraLowDetailMode = false;
         double nextAutoCheckpointTime = 0.0;
         bool backgroundHiddenByMod = false;
         bool backgroundWasVisible = true;
@@ -1675,6 +1702,21 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+
+        const bool forceLowDetail = isActivePlayLayer &&
+            Mod::get()->getSavedValue<bool>("force-low-detail", false);
+        if (forceLowDetail && !m_fields->lowDetailOverrideApplied) {
+            m_fields->originalLowDetailMode = m_lowDetailMode;
+            m_fields->originalExtraLowDetailMode = m_extraLDM;
+            m_lowDetailMode = true;
+            m_extraLDM = true;
+            m_fields->lowDetailOverrideApplied = true;
+        } else if (!forceLowDetail && m_fields->lowDetailOverrideApplied) {
+            m_lowDetailMode = m_fields->originalLowDetailMode;
+            m_extraLDM = m_fields->originalExtraLowDetailMode;
+            m_fields->lowDetailOverrideApplied = false;
+        }
+
         const bool frozen = isActivePlayLayer &&
             Mod::get()->getSavedValue<bool>("freeze-player", false);
         const bool playerCanReceiveInput = isActivePlayLayer && !frozen &&
