@@ -709,7 +709,7 @@ public:
                 Mod::get()->setSavedValue<int>(
                     fmt::format("myai-keybind-{}", feature), static_cast<int>(key)
                 );
-                if (m_infoLabel) m_infoLabel->setString(
+                if (m_infoLabel) m_infoLabel->setText(
                     fmt::format("{}: key code {}", feature, static_cast<int>(key))
                 );
                 refreshPage();
