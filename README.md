@@ -49,6 +49,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Player Opacity** is an experimental player option. It cycles through 100%, 75%, 50%, 25% and 0% opacity while preserving game-requested opacity changes.
 - **Hide Player** and **Hide Player 2** are experimental player options. They remember the last game-requested visibility state while hidden and restore it when switched off.
 - **No Gravity Flip** is an experimental player option. It blocks gravity-flip calls while enabled; enable before entering a level with gravity portals for predictable results.
+- **Jump Hack** is an experimental player option. It temporarily satisfies the player's grounded check for an airborne jump-button press; compatibility with all modes and platformer physics still requires runtime testing.
 - **No Time Warp** is an experimental player option. It sends a normal 1× multiplier to time-warp updates while enabled; enable before entering a level with time-warp portals for predictable results.
 - **No Teleport** is an experimental player option. It blocks teleport portal movement while enabled.
 - **No Gameplay Rotation** is an experimental player option. It blocks gameplay rotation trigger calls while enabled.
@@ -83,7 +84,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **115 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **116 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 

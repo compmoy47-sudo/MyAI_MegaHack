@@ -180,6 +180,7 @@ namespace {
 
     static constexpr const char* PROFILE_BOOL_KEYS[] = {
         "auto-checkpoint", "auto-clicker", "auto-retry", "auto-practice",
+        "jump-hack",
         "practice-music-sync",
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
@@ -393,7 +394,7 @@ namespace {
     bool hasGameplayCheatEnabled() {
         static constexpr const char* keys[] = {
             "noclip", "freeze-player", "auto-clicker", "hold-jump", "auto-retry",
-            "auto-checkpoint", "auto-practice", "no-respawn-delay",
+            "auto-checkpoint", "auto-practice", "no-respawn-delay", "jump-hack",
             "no-gravity-flip", "no-time-warp", "no-mode-portals", "no-teleport",
             "icon-bypass",
             "no-gameplay-rotation", "no-dual-mode", "no-reverse", "no-orbs",
@@ -1059,6 +1060,7 @@ protected:
     CCMenuItemSpriteExtra* m_hidePlayer2Toggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
+    CCMenuItemSpriteExtra* m_jumpHackToggle = nullptr;
     CCMenuItemSpriteExtra* m_noModePortalsToggle = nullptr;
     CCMenuItemSpriteExtra* m_playerScaleButton = nullptr;
     CCMenuItemSpriteExtra* m_playerOpacityButton = nullptr;
@@ -2069,6 +2071,19 @@ protected:
             }
         }
 
+        const bool jumpHack = Mod::get()->getSavedValue<bool>("jump-hack", false);
+        auto jumpSprite = ButtonSprite::create(jumpHack ? "JUMP HACK: ON" : "JUMP HACK: OFF");
+        if (jumpSprite) {
+            jumpSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                jumpSprite, this, menu_selector(FeaturePopup::onToggleJumpHack)
+            );
+            if (button) {
+                m_jumpHackToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -278.f});
+            }
+        }
+
         const bool noTimeWarp = Mod::get()->getSavedValue<bool>("no-time-warp", false);
         auto warpSprite = ButtonSprite::create(noTimeWarp ? "TIME WARP: OFF" : "TIME WARP: ON");
         if (warpSprite) {
@@ -2904,6 +2919,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleJumpHack(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("jump-hack", false);
+        Mod::get()->setSavedValue<bool>("jump-hack", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoGravity(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-gravity-flip", false);
         Mod::get()->setSavedValue<bool>("no-gravity-flip", !enabled);
@@ -3167,6 +3188,20 @@ class $modify(MyAI_GameManager, GameManager) {
 };
 
 class $modify(MyAI_PlayerObject, PlayerObject) {
+    bool pushButton(PlayerButton button) {
+        if (button == PlayerButton::Jump &&
+            Mod::get()->getSavedValue<bool>("jump-hack", false) &&
+            PlayLayer::get() && !m_isDead && !m_isOnGround) {
+            const bool wasOnGround = m_isOnGround;
+            m_isOnGround = true;
+            const bool result = PlayerObject::pushButton(button);
+            m_isOnGround = wasOnGround;
+            return result;
+        }
+
+        return PlayerObject::pushButton(button);
+    }
+
     struct Fields {
         bool desiredVisible = true;
         bool visibilityKnown = false;
