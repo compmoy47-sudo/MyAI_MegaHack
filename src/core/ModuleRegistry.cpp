@@ -41,6 +41,8 @@ namespace myai {
         add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.", ModuleState::Experimental);
         add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Experimental);
         add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.", ModuleState::Experimental);
+        add("gameplay.no-reverse", "GAMEPLAY", "No Reverse", "Block reverse-direction triggers.", ModuleState::Experimental);
+        add("gameplay.no-camera-rotation", "GAMEPLAY", "No Camera Rotation", "Block gameplay screen rotation triggers.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");

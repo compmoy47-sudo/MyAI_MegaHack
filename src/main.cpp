@@ -55,6 +55,8 @@ protected:
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableShakeToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoRetryToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noReverseToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noCameraRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noMirrorToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
@@ -194,6 +196,48 @@ protected:
 
         m_autoRetryToggle = toggle;
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -106.f});
+    }
+
+    void updateNoReverseToggle() {
+        if (m_noReverseToggle) {
+            m_buttonMenu->removeChild(m_noReverseToggle, true);
+            m_noReverseToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-reverse", false);
+        auto sprite = ButtonSprite::create(enabled ? "NO REVERSE: ON" : "NO REVERSE: OFF");
+        if (!sprite) return;
+        sprite->setScale(.52f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleNoReverse)
+        );
+        if (!toggle) return;
+
+        m_noReverseToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -136.f});
+    }
+
+    void updateNoCameraRotationToggle() {
+        if (m_noCameraRotationToggle) {
+            m_buttonMenu->removeChild(m_noCameraRotationToggle, true);
+            m_noCameraRotationToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-rotation", false);
+        auto sprite = ButtonSprite::create(enabled ? "CAMERA ROTATION: OFF" : "CAMERA ROTATION: ON");
+        if (!sprite) return;
+        sprite->setScale(.48f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleNoCameraRotation)
+        );
+        if (!toggle) return;
+
+        m_noCameraRotationToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -136.f});
     }
 
     void updateNoMirrorToggle() {
@@ -445,7 +489,7 @@ protected:
             );
             if (button) {
                 m_hidePlayerToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -150.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -170.f});
             }
         }
 
@@ -498,6 +542,8 @@ protected:
         updateNoDeathEffectToggle();
         updateDisableShakeToggle();
         updateAutoRetryToggle();
+        updateNoReverseToggle();
+        updateNoCameraRotationToggle();
         updateNoMirrorToggle();
         updateInstantCompleteButton();
         updatePlayerToggles();
@@ -520,6 +566,18 @@ protected:
     void onToggleNoRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
         Mod::get()->setSavedValue<bool>("no-player-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoReverse(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-reverse", false);
+        Mod::get()->setSavedValue<bool>("no-reverse", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoCameraRotation(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-rotation", false);
+        Mod::get()->setSavedValue<bool>("no-camera-rotation", !enabled);
         updateCategory();
     }
 
@@ -779,6 +837,27 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+    }
+
+    void reverseDirection(EffectGameObject* object) {
+        if (Mod::get()->getSavedValue<bool>("no-reverse", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::reverseDirection(object);
+    }
+
+    void updateScreenRotation(
+        float rotation, bool add, bool convert, float duration,
+        int easingType, float easingRate, int uniqueID, int controlID
+    ) {
+        if (Mod::get()->getSavedValue<bool>("no-camera-rotation", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::updateScreenRotation(
+            rotation, add, convert, duration, easingType, easingRate, uniqueID, controlID
+        );
     }
 
     void shakeCamera(float duration, float strength, float interval) {
