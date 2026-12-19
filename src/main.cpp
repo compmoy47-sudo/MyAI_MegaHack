@@ -3516,8 +3516,6 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             ++g_myaiInputClicks;
         }
         const bool isJumpButton = button == static_cast<int>(PlayerButton::Jump) && isPlayer1;
-        const bool isActivePlayLayer = PlayLayer::get() &&
-            static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
         const bool holdJumpEnabled = isActivePlayLayer &&
             Mod::get()->getSavedValue<bool>("hold-jump", false) &&
             !(PlayLayer::get() && PlayLayer::get()->m_isPaused) && m_player1 && !m_player1->m_isDead;
