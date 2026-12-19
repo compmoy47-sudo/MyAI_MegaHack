@@ -57,6 +57,8 @@ protected:
     CCMenuItemSpriteExtra* m_noMirrorToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
+    CCMenuItemSpriteExtra* m_freezeToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
@@ -314,6 +316,14 @@ protected:
             m_buttonMenu->removeChild(m_speedButton, true);
             m_speedButton = nullptr;
         }
+        if (m_freezeToggle) {
+            m_buttonMenu->removeChild(m_freezeToggle, true);
+            m_freezeToggle = nullptr;
+        }
+        if (m_noRotationToggle) {
+            m_buttonMenu->removeChild(m_noRotationToggle, true);
+            m_noRotationToggle = nullptr;
+        }
 
         if (m_selectedCategory != 0) return;
 
@@ -348,6 +358,32 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -124.f});
             }
         }
+
+        const bool freeze = Mod::get()->getSavedValue<bool>("freeze-player", false);
+        auto freezeSprite = ButtonSprite::create(freeze ? "FREEZE: ON" : "FREEZE: OFF");
+        if (freezeSprite) {
+            freezeSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                freezeSprite, this, menu_selector(FeaturePopup::onToggleFreeze)
+            );
+            if (button) {
+                m_freezeToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -150.f});
+            }
+        }
+
+        const bool noRotation = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
+        auto rotationSprite = ButtonSprite::create(noRotation ? "ROTATION: OFF" : "ROTATION: ON");
+        if (rotationSprite) {
+            rotationSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                rotationSprite, this, menu_selector(FeaturePopup::onToggleNoRotation)
+            );
+            if (button) {
+                m_noRotationToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -150.f});
+            }
+        }
     }
 
     void updateCategory() {
@@ -373,6 +409,18 @@ protected:
     void onToggleDisableShake(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-shake", false);
         Mod::get()->setSavedValue<bool>("disable-shake", !enabled);
+        updateCategory();
+    }
+
+    void onToggleFreeze(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("freeze-player", false);
+        Mod::get()->setSavedValue<bool>("freeze-player", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoRotation(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
+        Mod::get()->setSavedValue<bool>("no-player-rotation", !enabled);
         updateCategory();
     }
 
@@ -463,6 +511,19 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
             this->deactivateStreak(true);
         }
+
+        if (Mod::get()->getSavedValue<bool>("no-player-rotation", false)) {
+            PlayerObject::setRotation(0.f);
+        }
+    }
+
+    void setRotation(float rotation) {
+        if (Mod::get()->getSavedValue<bool>("no-player-rotation", false)) {
+            PlayerObject::setRotation(0.f);
+            return;
+        }
+
+        PlayerObject::setRotation(rotation);
     }
 
     void activateStreak() {
@@ -518,6 +579,12 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+
+        if (isActivePlayLayer &&
+            Mod::get()->getSavedValue<bool>("freeze-player", false)) {
+            return;
+        }
+
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
     }
