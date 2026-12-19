@@ -10,24 +10,63 @@ namespace myai {
         if (m_initialized) return;
         m_initialized = true;
 
-        // This is an honest capability catalogue, not a set of fake toggles.
-        // Each entry becomes Available only when a real implementation is added
-        // and validated against the target Geometry Dash build.
+        // Catalogue entries are not executable toggles. A feature is promoted
+        // only after its implementation and target-build validation are complete.
         const auto add = [this](const char* id, const char* category,
                                 const char* name, const char* description) {
             m_modules.push_back({id, category, name, description, ModuleState::Unavailable});
         };
 
+        // PLAYER
         add("player.speedhack", "PLAYER", "Speedhack", "Adjust gameplay speed.");
         add("player.noclip", "PLAYER", "Noclip", "Disable player collision.");
+        add("player.instant-complete", "PLAYER", "Instant Complete", "Complete the current level immediately.");
         add("player.freeze", "PLAYER", "Freeze Player", "Pause player simulation.");
-        add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.");
+        add("player.reverse", "PLAYER", "Reverse Gameplay", "Reverse gameplay direction.");
+        add("player.mirror", "PLAYER", "Mirror Mode", "Mirror the gameplay view and controls.");
+        add("player.gravity", "PLAYER", "Gravity", "Adjust player gravity.");
+        add("player.scale", "PLAYER", "Player Scale", "Adjust player size.");
+        add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.");
+
+        // GAMEPLAY
+        add("gameplay.practice-music", "GAMEPLAY", "Practice Music Hack", "Keep music synchronized in Practice Mode.");
+        add("gameplay.auto-checkpoint", "GAMEPLAY", "Auto Checkpoint", "Place checkpoints automatically.");
+        add("gameplay.start-position", "GAMEPLAY", "Start Position Switcher", "Manage saved start positions.");
         add("gameplay.hitboxes", "GAMEPLAY", "Show Hitboxes", "Visualize collision bounds.");
+        add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
+        add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.");
+        add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the death effect.");
+        add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.");
+
+        // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");
+        add("creator.editor-extensions", "CREATOR", "Editor Extensions", "Add editor workflow extensions.");
+        add("creator.copy-hack", "CREATOR", "Copy / Verify Hack", "Unlock supported copy and verification workflows.");
+        add("creator.level-edit", "CREATOR", "Level Edit Tools", "Provide additional level editing tools.");
+        add("creator.extended-zoom", "CREATOR", "Extended Zoom", "Expand the editor zoom range.");
+
+        // VISUALS
         add("visuals.fps-counter", "VISUALS", "FPS Counter", "Display the current frame rate.");
+        add("visuals.fps-bypass", "VISUALS", "FPS Bypass", "Adjust the supported frame-rate cap.");
+        add("visuals.hide-attempts", "VISUALS", "Hide Attempts / Progress", "Hide attempt and progress labels.");
+        add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
+        add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");
+        add("visuals.disable-particles", "VISUALS", "Disable Particles / Effects", "Reduce selected visual effects.");
+
+        // BOT
+        add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.");
         add("bot.input-recorder", "BOT", "Input Recorder", "Record timestamped player input.");
         add("bot.input-playback", "BOT", "Input Playback", "Replay a recorded input stream.");
+        add("bot.frame-step", "BOT", "Frame-by-frame", "Advance gameplay one frame at a time.");
+        add("bot.tas", "BOT", "TAS Tools", "Create and replay tool-assisted input sequences.");
+
+        // MISC
+        add("misc.unlock-all", "MISC", "Unlock All", "Unlock supported local progression content.");
+        add("misc.icons-colors", "MISC", "Unlock Icons / Colors", "Unlock supported icon and color options.");
+        add("misc.hide-pause-menu", "MISC", "Hide Pause Menu", "Hide the standard pause menu.");
+        add("misc.custom-pause-menu", "MISC", "Custom Pause Menu", "Replace the pause menu presentation.");
         add("misc.quick-restart", "MISC", "Quick Restart", "Restart the current attempt.");
+        add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 
     const std::vector<ModuleDescriptor>& ModuleRegistry::modules() const noexcept {
