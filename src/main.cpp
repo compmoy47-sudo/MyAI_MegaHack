@@ -573,13 +573,13 @@ public:
     void onToggleStreamProof(CCObject*) {
         const bool value = Mod::get()->getSavedValue<bool>("stream-proof", false);
         Mod::get()->setSavedValue<bool>("stream-proof", !value);
-        refreshPage();
+        this->onClose(nullptr);
     }
 
     void onToggleHideMenu(CCObject*) {
         const bool value = Mod::get()->getSavedValue<bool>("hide-menu", false);
         Mod::get()->setSavedValue<bool>("hide-menu", !value);
-        refreshPage();
+        this->onClose(nullptr);
     }
 
     void onToggleCheatIndicator(CCObject*) {
@@ -811,6 +811,24 @@ protected:
     CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
+
+    void visit() override {
+        const auto panel = getPanelColor();
+        const auto sidebar = getSidebarColor();
+        if (m_panelBackground) {
+            m_panelBackground->setColor({panel.r, panel.g, panel.b});
+            m_panelBackground->setOpacity(panel.a);
+        }
+        if (m_sidebarBackground) {
+            m_sidebarBackground->setColor({sidebar.r, sidebar.g, sidebar.b});
+            m_sidebarBackground->setOpacity(sidebar.a);
+        }
+        if (m_categoryLabel) m_categoryLabel->setColor(getAccentColor());
+
+        const bool hide = shouldHideMyAILaunchers();
+        this->setVisible(!hide);
+        Popup::visit();
+    }
 
     bool init() {
         if (!Popup::init(460.f, 720.f)) {
@@ -3296,7 +3314,7 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool showCPS = Mod::get()->getSavedValue<bool>("show-cps-counter", false);
         const bool showClock = Mod::get()->getSavedValue<bool>("show-session-time", false);
         const bool visible = (indicator || showFPS || showCPS || showClock) &&
-            !Mod::get()->getSavedValue<bool>("stream-proof", false);
+            !shouldHideMyAILaunchers();
 
         if (!visible) {
             if (m_fields->statusWidget) m_fields->statusWidget->setVisible(false);
