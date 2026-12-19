@@ -5,6 +5,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GameManager.hpp>
+#include <Geode/cocos/CCDirector.h>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
@@ -291,6 +292,29 @@ namespace {
         return {11, 14, 22, 250};
     }
 
+    double g_myaiOriginalFrameInterval = 1.0 / 60.0;
+    bool g_myaiOriginalFrameIntervalCaptured = false;
+
+    void applyFPSBypass() {
+        auto* director = CCDirector::get();
+        if (!director) return;
+
+        if (!g_myaiOriginalFrameIntervalCaptured) {
+            g_myaiOriginalFrameInterval = director->getAnimationInterval();
+            g_myaiOriginalFrameIntervalCaptured = true;
+        }
+
+        static constexpr int FPS_TARGETS[] = {0, 60, 120, 144, 165, 240, 360};
+        int index = Mod::get()->getSavedValue<int>("fps-cap-index", 0);
+        if (index < 0 || index >= static_cast<int>(std::size(FPS_TARGETS))) index = 0;
+
+        if (FPS_TARGETS[index] == 0) {
+            director->setAnimationInterval(g_myaiOriginalFrameInterval);
+        } else {
+            director->setAnimationInterval(1.0 / static_cast<double>(FPS_TARGETS[index]));
+        }
+    }
+
     bool shouldHideMyAILaunchers() {
         return Mod::get()->getSavedValue<bool>("hide-menu", false) ||
             Mod::get()->getSavedValue<bool>("stream-proof", false);
@@ -447,7 +471,7 @@ namespace {
 
 class SystemPopup final : public Popup {
 protected:
-    enum class Page : int { General, Interface, Profiles, Keybinds, Status };
+    enum class Page : int { General, Interface, Profiles, Keybinds, Status, Display };
 
     CCLayerColor* m_background = nullptr;
     Label* m_pageLabel = nullptr;
@@ -646,6 +670,24 @@ protected:
                 ));
                 break;
             }
+            case Page::Display: {
+                static constexpr const char* labels[] = {
+                    "Default", "60 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS", "360 FPS"
+                };
+                int index = Mod::get()->getSavedValue<int>("fps-cap-index", 0);
+                if (index < 0 || index >= static_cast<int>(std::size(labels))) index = 0;
+
+                m_pageLabel->setString(uiText("DISPLAY", "ЭКРАН"));
+                addControl(
+                    fmt::format("FPS Bypass: {}", labels[index]),
+                    0.f, 95.f, menu_selector(SystemPopup::onCycleFPSCap), .58f
+                );
+                if (m_infoLabel) m_infoLabel->setString(uiText(
+                    "Sets the Cocos render interval. VSync and 240 TPS physics are separate.",
+                    "Меняет интервал отрисовки Cocos. VSync и физические 240 TPS — отдельно."
+                ));
+                break;
+            }
             case Page::Status: {
                 m_pageLabel->setString(uiText("STATUS", "СТАТУС"));
                 addControl(
@@ -756,12 +798,12 @@ public:
         }
 
         static constexpr const char* PAGE_NAMES[] = {
-            "GENERAL", "INTERFACE", "PROFILES", "KEYBINDS", "STATUS"
+            "GENERAL", "INTERFACE", "PROFILES", "KEYBINDS", "STATUS", "DISPLAY"
         };
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             auto sprite = ButtonSprite::create(
                 uiText(PAGE_NAMES[i],
-                    i == 0 ? "ОБЩЕЕ" : i == 1 ? "ИНТЕРФЕЙС" : i == 2 ? "ПРОФИЛИ" : i == 3 ? "КЛАВИШИ" : "СТАТУС")
+                    i == 0 ? "ОБЩЕЕ" : i == 1 ? "ИНТЕРФЕЙС" : i == 2 ? "ПРОФИЛИ" : i == 3 ? "КЛАВИШИ" : i == 4 ? "СТАТУС" : "ЭКРАН")
             );
             if (!sprite) continue;
             sprite->setScale(.48f);
@@ -771,7 +813,7 @@ public:
             if (!button) continue;
             button->setTag(i);
             m_buttonMenu->addChildAtPosition(button, Anchor::Center,
-                {-174.f + static_cast<float>(i) * 87.f, 195.f});
+                {-180.f + static_cast<float>(i) * 72.f, 195.f});
         }
 
         refreshPage();
@@ -782,7 +824,7 @@ public:
         auto node = static_cast<CCNode*>(sender);
         if (!node) return;
         const int page = node->getTag();
-        if (page < 0 || page > 4) return;
+        if (page < 0 || page > 5) return;
         setPage(static_cast<Page>(page));
     }
 
@@ -949,6 +991,13 @@ public:
     void onToggleAttemptCounter(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("show-attempt-counter", false);
         Mod::get()->setSavedValue<bool>("show-attempt-counter", !enabled);
+        refreshPage();
+    }
+
+    void onCycleFPSCap(CCObject*) {
+        const int next = (Mod::get()->getSavedValue<int>("fps-cap-index", 0) + 1) % 7;
+        Mod::get()->setSavedValue<int>("fps-cap-index", next);
+        applyFPSBypass();
         refreshPage();
     }
 
@@ -4475,6 +4524,7 @@ class $modify(MyAI_MenuLayer, MenuLayer) {
 $on_mod(Loaded) {
     auto& registry = myai::ModuleRegistry::get();
     registry.initialize();
+    applyFPSBypass();
 
     log::info("MyAI MegaHack 1.0 loaded.");
     log::info("Registered {} feature descriptors; unimplemented features remain unavailable.",

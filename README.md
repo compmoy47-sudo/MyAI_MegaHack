@@ -15,7 +15,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - The Geometry Dash main menu has a `MyAI` button.
 - The in-game window uses seven cheat categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, MISC, and TRIGGERS. It can be opened from the main menu or the in-level pause screen. The new SETTINGS button opens a separate system panel.
 - **Search** filters the full catalogue by feature name, ID, category or description.
-- **System settings** include English/Russian labels, dark/light theme, accent palette, font selection, menu scale, background opacity, animation-speed preference, inline feature descriptions, Stream Proof, Hide Menu, manual/automatic Safe Mode and a local ruleset indicator.
+- **System settings** include English/Russian labels, dark/light theme, accent palette, font selection, menu scale, background opacity, animation-speed preference, inline feature descriptions, Stream Proof, Hide Menu, manual/automatic Safe Mode and a local ruleset indicator. The Display page includes an experimental FPS Bypass with Default/60/120/144/165/240/360 FPS render-interval presets.
 - **Profiles** save and restore the implemented boolean feature toggles plus speed, auto-clicker rate, player scale and opacity across three named slots.
 - **Keybinds** support keyboard bindings for common player/gameplay/BOT actions, including a lock that disables bound hotkeys. F10 restores the launcher when it is hidden. Mouse-button binding is not implemented yet.
 - **Status HUD** can show FPS, CPS, session time, Noclip saves, best run, the current attempt label, a colored local cheat indicator and current level metadata (name, author, Level ID and Song ID). The indicator is a local heuristic and does not certify compliance with any leaderboard policy.
@@ -23,7 +23,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
 - **Safe Mode** blocks the active PlayLayer completion method; the level does not complete or reward progress through that path while Safe Mode is active.
 - **Auto Safe Mode** automatically activates that completion block when a MyAI gameplay or visual cheat is enabled, including the Instant Complete action.
-- **FPS Counter**, **CPS Counter** and **Cheat Indicator** are experimental status widgets. They display live FPS/input rate and a local SAFE/VISUAL/CHEATS heuristic; Stream Proof hides the widgets.
+- **FPS Bypass** sets the Cocos director animation interval; it does not turn off GPU/driver VSync or alter the fixed physics tick rate. **FPS Counter**, **CPS Counter** and **Cheat Indicator** are experimental status widgets. They display live FPS/input rate and a local SAFE/VISUAL/CHEATS heuristic; Stream Proof hides the widgets.
 - **Hide Attempts / Progress**, **Hide Attempt Label** and **Hide Percentage Label** are experimental visual options. Each hides its selected HUD label(s) and restores prior visibility when disabled.
 - **Hide Progress Bar** and **Hide Progress Fill** are experimental visual options. They hide the whole bar or only its fill and restore prior visibility when disabled.
 - **Hide Info Label** and **Hide Death Markers** are experimental visual options. They hide the in-level info label or local/global death markers, restoring prior visibility when disabled.

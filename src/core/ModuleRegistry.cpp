@@ -83,7 +83,7 @@ namespace myai {
 
         // VISUALS
         add("visuals.fps-counter", "VISUALS", "FPS Counter", "Display the current frame rate.", ModuleState::Experimental);
-        add("visuals.fps-bypass", "VISUALS", "FPS Bypass", "Adjust the supported frame-rate cap.");
+        add("visuals.fps-bypass", "VISUALS", "FPS Bypass", "Adjust the Cocos animation interval from Default to 360 FPS presets.", ModuleState::Experimental);
         add("visuals.cps-counter", "VISUALS", "CPS Counter", "Display input presses per second.", ModuleState::Experimental);
         add("misc.cheat-indicator", "MISC", "Cheat Indicator", "Display a local session indicator based on active MyAI toggles.", ModuleState::Experimental);
         add("visuals.hide-attempts", "VISUALS", "Hide Attempts / Progress", "Hide attempt and progress labels.", ModuleState::Experimental);
