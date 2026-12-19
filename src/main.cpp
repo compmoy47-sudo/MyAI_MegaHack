@@ -54,6 +54,7 @@ protected:
     Label* m_featureList = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableShakeToggle = nullptr;
+    CCMenuItemSpriteExtra* m_autoRetryToggle = nullptr;
     CCMenuItemSpriteExtra* m_noMirrorToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
@@ -145,7 +146,7 @@ protected:
         if (!toggle) return;
 
         m_noDeathEffectToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -70.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -76.f});
     }
 
     void updateDisableShakeToggle() {
@@ -169,7 +170,28 @@ protected:
         if (!toggle) return;
 
         m_disableShakeToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -90.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -76.f});
+    }
+
+    void updateAutoRetryToggle() {
+        if (m_autoRetryToggle) {
+            m_buttonMenu->removeChild(m_autoRetryToggle, true);
+            m_autoRetryToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-retry", false);
+        auto sprite = ButtonSprite::create(enabled ? "AUTO RETRY: ON" : "AUTO RETRY: OFF");
+        if (!sprite) return;
+        sprite->setScale(.52f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleAutoRetry)
+        );
+        if (!toggle) return;
+
+        m_autoRetryToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -106.f});
     }
 
     void updateNoMirrorToggle() {
@@ -190,7 +212,7 @@ protected:
         if (!toggle) return;
 
         m_noMirrorToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -122.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -106.f});
     }
 
     void updateHideAttemptsToggle() {
@@ -439,6 +461,7 @@ protected:
         }
         updateNoDeathEffectToggle();
         updateDisableShakeToggle();
+        updateAutoRetryToggle();
         updateNoMirrorToggle();
         updateInstantCompleteButton();
         updatePlayerToggles();
@@ -461,6 +484,12 @@ protected:
     void onToggleNoRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
         Mod::get()->setSavedValue<bool>("no-player-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleAutoRetry(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-retry", false);
+        Mod::get()->setSavedValue<bool>("auto-retry", !enabled);
         updateCategory();
     }
 
@@ -686,6 +715,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(MyAI_PlayLayer, PlayLayer) {
+    struct Fields {
+        bool autoRetryPending = false;
+    };
+
+    void onAutoRetry(float) {
+        m_fields->autoRetryPending = false;
+
+        if (!Mod::get()->getSavedValue<bool>("auto-retry", false)) return;
+        if (PlayLayer::get() != this) return;
+        if (!this->isGameplayActive()) return;
+
+        this->resetLevel();
+    }
+
     void toggleFlipped(bool flip, bool noEffects) {
         if (Mod::get()->getSavedValue<bool>("no-mirror", false)) {
             return;
@@ -701,6 +744,18 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         }
 
         PlayLayer::destroyPlayer(player, object);
+
+        if (!player ||
+            !Mod::get()->getSavedValue<bool>("auto-retry", false) ||
+            m_fields->autoRetryPending) {
+            return;
+        }
+
+        m_fields->autoRetryPending = true;
+        this->scheduleOnce(
+            schedule_selector(MyAI_PlayLayer::onAutoRetry),
+            .4f
+        );
     }
 
     void postUpdate(float dt) {
