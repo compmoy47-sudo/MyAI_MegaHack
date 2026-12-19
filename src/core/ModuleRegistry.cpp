@@ -118,10 +118,11 @@ namespace myai {
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.", ModuleState::Experimental);
         add("bot.hold-jump", "BOT", "Hold Jump", "Keep jump held after a release until disabled or the attempt ends.", ModuleState::Experimental);
-        add("bot.input-recorder", "BOT", "Input Recorder", "Record timestamped player input.");
-        add("bot.input-playback", "BOT", "Input Playback", "Replay a recorded input stream.");
+        add("bot.input-recorder", "BOT", "Input Recorder", "Record frame-indexed button events for the current level.", ModuleState::Experimental);
+        add("bot.input-playback", "BOT", "Input Playback", "Replay recorded frame-indexed input for the same level.", ModuleState::Experimental);
         add("bot.frame-step", "BOT", "Frame-by-frame", "Advance gameplay one frame at a time.");
-        add("bot.tas", "BOT", "TAS Tools", "Create and replay tool-assisted input sequences.");
+        add("bot.tas", "BOT", "TAS Tools", "Create and replay saved frame-indexed input sequences.", ModuleState::Experimental);
+        add("bot.save-load-macro", "BOT", "Save / Load Macro", "Persist and restore input macros from the mod save folder.", ModuleState::Experimental);
 
         // MISC
         add("misc.unlock-all", "MISC", "Unlock All", "Unlock supported local progression content.");

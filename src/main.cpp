@@ -13,6 +13,7 @@
 #include <array>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <sstream>
 #include <string>
@@ -26,6 +27,149 @@ using namespace geode::prelude;
 namespace {
     int g_myaiInputClicks = 0;
     unsigned long long g_myaiNoclipDeathsAvoided = 0;
+
+    enum class MacroMode { Idle, Recording, Playback };
+
+    struct MacroInputEvent {
+        std::uint64_t frame = 0;
+        int button = 0;
+        bool player1 = true;
+        bool down = false;
+    };
+
+    struct MacroHeldInput {
+        int button = 0;
+        bool player1 = true;
+    };
+
+    struct MacroState {
+        MacroMode mode = MacroMode::Idle;
+        std::vector<MacroInputEvent> events;
+        std::vector<MacroHeldInput> held;
+        std::size_t playbackIndex = 0;
+        std::uint64_t frame = 0;
+        int levelId = -1;
+        bool stopRequested = false;
+        bool injecting = false;
+    };
+
+    MacroState g_myaiMacro;
+
+    int currentMacroLevelId() {
+        auto* layer = PlayLayer::get();
+        if (!layer || !layer->m_level) return -1;
+        return static_cast<int>(layer->m_level->m_levelID);
+    }
+
+    auto macroFilePath(int levelId) {
+        return Mod::get()->getSaveDir() / "macros" / fmt::format("level-{}.macro", levelId);
+    }
+
+    bool startMacroRecording() {
+        const int levelId = currentMacroLevelId();
+        if (levelId < 0) return false;
+        if (g_myaiMacro.mode == MacroMode::Playback) return false;
+
+        g_myaiMacro.mode = MacroMode::Recording;
+        g_myaiMacro.events.clear();
+        g_myaiMacro.held.clear();
+        g_myaiMacro.playbackIndex = 0;
+        g_myaiMacro.frame = 0;
+        g_myaiMacro.levelId = levelId;
+        g_myaiMacro.stopRequested = false;
+        g_myaiMacro.injecting = false;
+        return true;
+    }
+
+    void requestMacroStop() {
+        if (g_myaiMacro.mode == MacroMode::Idle) return;
+        g_myaiMacro.stopRequested = true;
+    }
+
+    bool saveMacro() {
+        if (g_myaiMacro.mode == MacroMode::Recording) {
+            g_myaiMacro.mode = MacroMode::Idle;
+        }
+        if (g_myaiMacro.events.empty() || g_myaiMacro.levelId < 0) return false;
+
+        auto folder = Mod::get()->getSaveDir() / "macros";
+        auto directoryResult = geode::utils::file::createDirectoryAll(folder);
+        if (!directoryResult) return false;
+
+        std::ostringstream out;
+        out << "MYAI_MACRO 1\n" << g_myaiMacro.levelId << "\n";
+        for (auto const& event : g_myaiMacro.events) {
+            out << event.frame << ' ' << event.button << ' '
+                << (event.player1 ? 1 : 0) << ' ' << (event.down ? 1 : 0) << '\n';
+        }
+
+        auto result = geode::utils::file::writeString(macroFilePath(g_myaiMacro.levelId), out.str());
+        return static_cast<bool>(result);
+    }
+
+    bool loadMacro() {
+        const int levelId = currentMacroLevelId();
+        if (levelId < 0) return false;
+
+        auto data = geode::utils::file::readString(macroFilePath(levelId));
+        if (!data) return false;
+
+        std::istringstream input(data.unwrap());
+        std::string header;
+        if (!std::getline(input, header) || header != "MYAI_MACRO 1") return false;
+
+        int storedLevelId = -1;
+        if (!(input >> storedLevelId) || storedLevelId != levelId) return false;
+        input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+        std::vector<MacroInputEvent> loaded;
+        loaded.reserve(1024);
+        std::string line;
+        while (std::getline(input, line)) {
+            if (loaded.size() >= 200000) return false;
+            if (line.empty()) continue;
+
+            std::istringstream row(line);
+            MacroInputEvent event;
+            int player = 1;
+            int pressed = 0;
+            if (!(row >> event.frame >> event.button >> player >> pressed)) return false;
+            if (event.button < 0 || event.button > 64 || (player != 0 && player != 1) ||
+                (pressed != 0 && pressed != 1)) {
+                return false;
+            }
+            event.player1 = player == 1;
+            event.down = pressed == 1;
+            loaded.push_back(event);
+        }
+
+        if (loaded.empty()) return false;
+        g_myaiMacro.events = std::move(loaded);
+        g_myaiMacro.levelId = levelId;
+        g_myaiMacro.playbackIndex = 0;
+        g_myaiMacro.frame = 0;
+        g_myaiMacro.held.clear();
+        g_myaiMacro.stopRequested = false;
+        return true;
+    }
+
+    bool startMacroPlayback() {
+        const int levelId = currentMacroLevelId();
+        if (levelId < 0 || g_myaiMacro.mode == MacroMode::Recording) return false;
+        if (g_myaiMacro.levelId != levelId || g_myaiMacro.events.empty()) {
+            if (!loadMacro()) return false;
+        }
+        if (g_myaiMacro.events.empty() || g_myaiMacro.levelId != levelId) return false;
+
+        g_myaiMacro.mode = MacroMode::Playback;
+        g_myaiMacro.playbackIndex = 0;
+        g_myaiMacro.frame = 0;
+        g_myaiMacro.held.clear();
+        g_myaiMacro.stopRequested = false;
+        g_myaiMacro.injecting = false;
+        return true;
+    }
+
     static constexpr const char* CATEGORIES[] = {
         "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC", "TRIGGERS"
     };
@@ -90,6 +234,9 @@ namespace {
             result.push_back({"instant-complete", "Instant Complete"});
             result.push_back({"quick-restart", "Quick Restart"});
             result.push_back({"uncomplete-level", "Uncomplete Level"});
+            result.push_back({"macro-record", "Record Macro"});
+            result.push_back({"macro-playback", "Macro Playback"});
+            result.push_back({"macro-stop", "Stop Macro"});
             return result;
         }();
         return options;
@@ -287,6 +434,9 @@ namespace {
             }
             return;
         }
+        if (key == "macro-record") { startMacroRecording(); return; }
+        if (key == "macro-playback") { startMacroPlayback(); return; }
+        if (key == "macro-stop") { requestMacroStop(); return; }
 
         const bool enabled = mod->getSavedValue<bool>(key, false);
         mod->setSavedValue<bool>(key, !enabled);
@@ -873,6 +1023,11 @@ protected:
     CCMenuItemSpriteExtra* m_forceLdmToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
+    CCMenuItemSpriteExtra* m_macroRecordButton = nullptr;
+    CCMenuItemSpriteExtra* m_macroStopButton = nullptr;
+    CCMenuItemSpriteExtra* m_macroSaveButton = nullptr;
+    CCMenuItemSpriteExtra* m_macroLoadButton = nullptr;
+    CCMenuItemSpriteExtra* m_macroPlayButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
     CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
     CCMenuItemSpriteExtra* m_uncompleteLevelButton = nullptr;
@@ -1968,6 +2123,34 @@ protected:
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -154.f});
     }
 
+    void updateReplayControls() {
+        for (auto*& button : {
+            m_macroRecordButton, m_macroStopButton, m_macroSaveButton,
+            m_macroLoadButton, m_macroPlayButton
+        }) {
+            if (button) m_buttonMenu->removeChild(button, true);
+            button = nullptr;
+        }
+        if (m_selectedCategory != 4) return;
+
+        auto addReplayButton = [this](const char* title, float y, SEL_MenuHandler handler,
+                                      CCMenuItemSpriteExtra*& storage) {
+            auto sprite = ButtonSprite::create(title);
+            if (!sprite) return;
+            sprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(sprite, this, handler);
+            if (!button) return;
+            storage = button;
+            m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, y});
+        };
+
+        addReplayButton("RECORD", -190.f, menu_selector(FeaturePopup::onMacroRecord), m_macroRecordButton);
+        addReplayButton("STOP", -220.f, menu_selector(FeaturePopup::onMacroStop), m_macroStopButton);
+        addReplayButton("SAVE MACRO", -250.f, menu_selector(FeaturePopup::onMacroSave), m_macroSaveButton);
+        addReplayButton("LOAD MACRO", -280.f, menu_selector(FeaturePopup::onMacroLoad), m_macroLoadButton);
+        addReplayButton("PLAY MACRO", -310.f, menu_selector(FeaturePopup::onMacroPlay), m_macroPlayButton);
+    }
+
     void updateAutoClickerControls() {
         if (m_autoClickerToggle) {
             m_buttonMenu->removeChild(m_autoClickerToggle, true);
@@ -2316,6 +2499,7 @@ protected:
         updateHideAttemptsToggle();
         updateVisualToggles();
         updateAutoClickerControls();
+        updateReplayControls();
         updateHoldJumpToggle();
         updateQuickRestartButton();
         updateUncompleteLevelButton();
@@ -2427,6 +2611,37 @@ protected:
         if (layer) {
             layer->resetLevel();
         }
+    }
+
+    void onMacroRecord(CCObject*) {
+        const bool success = startMacroRecording();
+        if (m_featureList) m_featureList->setText(success ?
+            "Recording input events..." : "Cannot record: start a level first or stop playback.");
+    }
+
+    void onMacroStop(CCObject*) {
+        requestMacroStop();
+        if (m_featureList) m_featureList->setText("Macro stop requested.");
+    }
+
+    void onMacroSave(CCObject*) {
+        const bool success = saveMacro();
+        if (m_featureList) m_featureList->setText(success ?
+            "Macro saved in the MyAI save folder." : "Save failed: record a macro first.");
+    }
+
+    void onMacroLoad(CCObject*) {
+        const bool success = loadMacro();
+        if (m_featureList) m_featureList->setText(success ?
+            fmt::format("Macro loaded: {} events.", g_myaiMacro.events.size()) :
+            "Load failed: no valid macro for this level.");
+    }
+
+    void onMacroPlay(CCObject*) {
+        const bool success = startMacroPlayback();
+        if (m_featureList) m_featureList->setText(success ?
+            "Macro playback started. Physical input is temporarily ignored." :
+            "Playback failed: load a macro for this level first.");
     }
 
     void onToggleAutoClicker(CCObject*) {
@@ -3272,6 +3487,24 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
+        const bool isActivePlayLayer = PlayLayer::get() &&
+            static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+
+        if (isActivePlayLayer && !g_myaiMacro.injecting) {
+            if (g_myaiMacro.mode == MacroMode::Playback) return;
+
+            if (g_myaiMacro.mode == MacroMode::Recording) {
+                if (g_myaiMacro.events.size() < 200000) {
+                    g_myaiMacro.events.push_back({
+                        g_myaiMacro.frame, button, isPlayer1, down
+                    });
+                } else {
+                    g_myaiMacro.mode = MacroMode::Idle;
+                    log::warn("MyAI Replay: input limit reached; recording stopped.");
+                }
+            }
+        }
+
         if (down && isPlayer1 && PlayLayer::get()) {
             ++g_myaiInputClicks;
         }
@@ -3311,6 +3544,55 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+
+        if (isActivePlayLayer && g_myaiMacro.mode != MacroMode::Idle) {
+            const bool attemptUnavailable =
+                (PlayLayer::get() && PlayLayer::get()->m_isPaused) ||
+                !m_player1 || m_player1->m_isDead;
+
+            auto releaseMacroInputs = [this] {
+                g_myaiMacro.injecting = true;
+                for (auto const& held : g_myaiMacro.held) {
+                    GJBaseGameLayer::handleButton(false, held.button, held.player1);
+                }
+                g_myaiMacro.injecting = false;
+                g_myaiMacro.held.clear();
+            };
+
+            if (g_myaiMacro.stopRequested || attemptUnavailable) {
+                releaseMacroInputs();
+                g_myaiMacro.mode = MacroMode::Idle;
+                g_myaiMacro.stopRequested = false;
+            } else if (g_myaiMacro.mode == MacroMode::Playback) {
+                while (g_myaiMacro.playbackIndex < g_myaiMacro.events.size() &&
+                       g_myaiMacro.events[g_myaiMacro.playbackIndex].frame <= g_myaiMacro.frame) {
+                    const auto event = g_myaiMacro.events[g_myaiMacro.playbackIndex++];
+                    g_myaiMacro.injecting = true;
+                    GJBaseGameLayer::handleButton(event.down, event.button, event.player1);
+                    g_myaiMacro.injecting = false;
+
+                    auto held = std::find_if(
+                        g_myaiMacro.held.begin(), g_myaiMacro.held.end(),
+                        [&event](MacroHeldInput const& item) {
+                            return item.button == event.button && item.player1 == event.player1;
+                        }
+                    );
+                    if (event.down && held == g_myaiMacro.held.end()) {
+                        g_myaiMacro.held.push_back({event.button, event.player1});
+                    } else if (!event.down && held != g_myaiMacro.held.end()) {
+                        g_myaiMacro.held.erase(held);
+                    }
+                }
+                ++g_myaiMacro.frame;
+                if (g_myaiMacro.playbackIndex >= g_myaiMacro.events.size()) {
+                    releaseMacroInputs();
+                    g_myaiMacro.mode = MacroMode::Idle;
+                }
+            } else if (g_myaiMacro.mode == MacroMode::Recording) {
+                ++g_myaiMacro.frame;
+            }
+        }
+
         const bool practiceMusicEnabled = isActivePlayLayer && m_isPracticeMode &&
             Mod::get()->getSavedValue<bool>("practice-music-sync", false);
 
@@ -3345,7 +3627,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_player1 && !m_player1->m_isDead && !(PlayLayer::get() && PlayLayer::get()->m_isPaused);
 
         const bool holdJumpEnabled = playerCanReceiveInput &&
-            Mod::get()->getSavedValue<bool>("hold-jump", false);
+            Mod::get()->getSavedValue<bool>("hold-jump", false) &&
+            g_myaiMacro.mode != MacroMode::Playback;
         if (m_fields->holdJumpLatched && !holdJumpEnabled) {
             GJBaseGameLayer::handleButton(
                 false, static_cast<int>(PlayerButton::Jump), true
@@ -3372,7 +3655,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         }
 
         const bool clickerEnabled = playerCanReceiveInput &&
-            Mod::get()->getSavedValue<bool>("auto-clicker", false);
+            Mod::get()->getSavedValue<bool>("auto-clicker", false) &&
+            g_myaiMacro.mode != MacroMode::Playback;
 
         if (clickerEnabled) {
             const float interval = 1.f / static_cast<float>(
