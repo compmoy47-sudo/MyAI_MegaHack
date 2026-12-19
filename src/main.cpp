@@ -59,6 +59,8 @@ protected:
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
     CCMenuItemSpriteExtra* m_freezeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRotationToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
+    CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
@@ -324,6 +326,10 @@ protected:
             m_buttonMenu->removeChild(m_noRotationToggle, true);
             m_noRotationToggle = nullptr;
         }
+        if (m_hidePlayerToggle) {
+            m_buttonMenu->removeChild(m_hidePlayerToggle, true);
+            m_hidePlayerToggle = nullptr;
+        }
 
         if (m_selectedCategory != 0) return;
 
@@ -368,7 +374,7 @@ protected:
             );
             if (button) {
                 m_freezeToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -150.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -120.f});
             }
         }
 
@@ -381,9 +387,42 @@ protected:
             );
             if (button) {
                 m_noRotationToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -150.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -120.f});
             }
         }
+
+        const bool hidePlayer = Mod::get()->getSavedValue<bool>("hide-player", false);
+        auto hideSprite = ButtonSprite::create(hidePlayer ? "HIDE PLAYER: ON" : "HIDE PLAYER: OFF");
+        if (hideSprite) {
+            hideSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                hideSprite, this, menu_selector(FeaturePopup::onToggleHidePlayer)
+            );
+            if (button) {
+                m_hidePlayerToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -150.f});
+            }
+        }
+    }
+
+    void updateInstantCompleteButton() {
+        if (m_instantCompleteButton) {
+            m_buttonMenu->removeChild(m_instantCompleteButton, true);
+            m_instantCompleteButton = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        auto sprite = ButtonSprite::create("INSTANT COMPLETE");
+        if (!sprite) return;
+        sprite->setScale(.52f);
+
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onInstantComplete)
+        );
+        if (!button) return;
+
+        m_instantCompleteButton = button;
+        m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -150.f});
     }
 
     void updateCategory() {
@@ -401,6 +440,7 @@ protected:
         updateNoDeathEffectToggle();
         updateDisableShakeToggle();
         updateNoMirrorToggle();
+        updateInstantCompleteButton();
         updatePlayerToggles();
         updateHideAttemptsToggle();
         updateVisualToggles();
@@ -422,6 +462,18 @@ protected:
         const bool enabled = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
         Mod::get()->setSavedValue<bool>("no-player-rotation", !enabled);
         updateCategory();
+    }
+
+    void onToggleHidePlayer(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-player", false);
+        Mod::get()->setSavedValue<bool>("hide-player", !enabled);
+        updateCategory();
+    }
+
+    void onInstantComplete(CCObject*) {
+        if (auto* layer = PlayLayer::get()) {
+            layer->levelComplete();
+        }
     }
 
     void onToggleNoGhost(CCObject*) {
@@ -505,8 +557,43 @@ public:
 };
 
 class $modify(MyAI_PlayerObject, PlayerObject) {
+    struct Fields {
+        bool desiredVisible = true;
+        bool visibilityKnown = false;
+        bool hiddenByMod = false;
+    };
+
+    void setVisible(bool visible) {
+        m_fields->desiredVisible = visible;
+        m_fields->visibilityKnown = true;
+
+        if (Mod::get()->getSavedValue<bool>("hide-player", false)) {
+            m_fields->hiddenByMod = true;
+            PlayerObject::setVisible(false);
+            return;
+        }
+
+        m_fields->hiddenByMod = false;
+        PlayerObject::setVisible(visible);
+    }
+
     void update(float dt) {
         PlayerObject::update(dt);
+
+        const bool hidePlayer = Mod::get()->getSavedValue<bool>("hide-player", false);
+        if (hidePlayer) {
+            if (!m_fields->hiddenByMod) {
+                m_fields->desiredVisible = this->isVisible();
+                m_fields->visibilityKnown = true;
+            }
+            m_fields->hiddenByMod = true;
+            PlayerObject::setVisible(false);
+        } else if (m_fields->hiddenByMod) {
+            PlayerObject::setVisible(
+                m_fields->visibilityKnown ? m_fields->desiredVisible : true
+            );
+            m_fields->hiddenByMod = false;
+        }
 
         if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
             this->deactivateStreak(true);

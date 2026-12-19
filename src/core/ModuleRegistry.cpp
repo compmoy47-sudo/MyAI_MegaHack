@@ -21,7 +21,7 @@ namespace myai {
         // PLAYER
         add("player.speedhack", "PLAYER", "Speedhack", "Adjust gameplay speed from 1.0x to 3.0x.", ModuleState::Experimental);
         add("player.noclip", "PLAYER", "Noclip", "Ignore player death collisions.", ModuleState::Experimental);
-        add("player.instant-complete", "PLAYER", "Instant Complete", "Complete the current level immediately.");
+        add("player.instant-complete", "PLAYER", "Instant Complete", "Complete the current level immediately.", ModuleState::Experimental);
         add("player.freeze", "PLAYER", "Freeze Player", "Pause active level simulation.", ModuleState::Experimental);
         add("player.reverse", "PLAYER", "Reverse Gameplay", "Reverse gameplay direction.");
         add("player.mirror", "PLAYER", "Mirror Mode", "Mirror the gameplay view and controls.");
@@ -29,7 +29,7 @@ namespace myai {
         add("player.gravity", "PLAYER", "Gravity", "Adjust player gravity.");
         add("player.scale", "PLAYER", "Player Scale", "Adjust player size.");
         add("player.no-rotation", "PLAYER", "No Player Rotation", "Keep the player sprite at zero rotation.", ModuleState::Experimental);
-        add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.");
+        add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.", ModuleState::Experimental);
 
         // GAMEPLAY
         add("gameplay.practice-music", "GAMEPLAY", "Practice Music Hack", "Keep music synchronized in Practice Mode.");
