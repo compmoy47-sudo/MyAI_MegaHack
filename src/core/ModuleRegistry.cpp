@@ -44,6 +44,7 @@ namespace myai {
         add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.", ModuleState::Experimental);
         add("gameplay.no-reverse", "GAMEPLAY", "No Reverse", "Block reverse-direction triggers.", ModuleState::Experimental);
         add("gameplay.no-camera-rotation", "GAMEPLAY", "No Camera Rotation", "Block gameplay screen rotation triggers.", ModuleState::Experimental);
+        add("gameplay.no-dual-mode", "GAMEPLAY", "No Dual Mode", "Block entering dual mode while allowing exit.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");

@@ -57,6 +57,7 @@ protected:
     CCMenuItemSpriteExtra* m_autoRetryToggle = nullptr;
     CCMenuItemSpriteExtra* m_noReverseToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraRotationToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noDualModeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noMirrorToggle = nullptr;
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
@@ -220,6 +221,27 @@ protected:
 
         m_noReverseToggle = toggle;
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -136.f});
+    }
+
+    void updateNoDualModeToggle() {
+        if (m_noDualModeToggle) {
+            m_buttonMenu->removeChild(m_noDualModeToggle, true);
+            m_noDualModeToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-dual-mode", false);
+        auto sprite = ButtonSprite::create(enabled ? "NO DUAL MODE: ON" : "NO DUAL MODE: OFF");
+        if (!sprite) return;
+        sprite->setScale(.5f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleNoDualMode)
+        );
+        if (!toggle) return;
+
+        m_noDualModeToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -166.f});
     }
 
     void updateNoCameraRotationToggle() {
@@ -530,7 +552,7 @@ protected:
             );
             if (button) {
                 m_hidePlayerToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -170.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -198.f});
             }
         }
 
@@ -598,6 +620,7 @@ protected:
         updateAutoRetryToggle();
         updateNoReverseToggle();
         updateNoCameraRotationToggle();
+        updateNoDualModeToggle();
         updateNoMirrorToggle();
         updateInstantCompleteButton();
         updatePlayerToggles();
@@ -620,6 +643,12 @@ protected:
     void onToggleNoRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-player-rotation", false);
         Mod::get()->setSavedValue<bool>("no-player-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoDualMode(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-dual-mode", false);
+        Mod::get()->setSavedValue<bool>("no-dual-mode", !enabled);
         updateCategory();
     }
 
@@ -899,6 +928,14 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+    }
+
+    void toggleDualMode(GameObject* object, bool dual, PlayerObject* player, bool noEffects) {
+        if (dual && Mod::get()->getSavedValue<bool>("no-dual-mode", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::toggleDualMode(object, dual, player, noEffects);
     }
 
     void updateTimeWarp(float timeWarp) {
