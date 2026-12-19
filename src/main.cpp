@@ -88,6 +88,10 @@ protected:
     CCMenuItemSpriteExtra* m_hideObjectsToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noSfxToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noSongToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noItemTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noObjectRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -100,18 +104,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 640.f)) {
+        if (!Popup::init(460.f, 720.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 640.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 720.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 588.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 668.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -243,6 +247,46 @@ protected:
 
         m_autoRetryToggle = toggle;
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -106.f});
+    }
+
+    void updateTriggerCheatToggles() {
+        auto remove = [this](CCMenuItemSpriteExtra*& node) {
+            if (node) {
+                m_buttonMenu->removeChild(node, true);
+                node = nullptr;
+            }
+        };
+        remove(m_noSfxToggle);
+        remove(m_noSongToggle);
+        remove(m_noItemTriggersToggle);
+        remove(m_noObjectRotationToggle);
+
+        if (m_selectedCategory != 1) return;
+
+        auto addToggle = [this](
+            CCMenuItemSpriteExtra*& node,
+            const char* key,
+            const char* label,
+            SEL_MenuHandler handler,
+            float x,
+            float y
+        ) {
+            const bool enabled = Mod::get()->getSavedValue<bool>(key, false);
+            auto sprite = ButtonSprite::create(
+                fmt::format("{}: {}", label, enabled ? "OFF" : "ON").c_str()
+            );
+            if (!sprite) return;
+            sprite->setScale(.48f);
+            node = CCMenuItemSpriteExtra::create(sprite, this, handler);
+            if (node) {
+                m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
+            }
+        };
+
+        addToggle(m_noSfxToggle, "no-sfx-triggers", "NO SFX", menu_selector(FeaturePopup::onToggleNoSfx), 25.f, -278.f);
+        addToggle(m_noSongToggle, "no-song-triggers", "NO SONG", menu_selector(FeaturePopup::onToggleNoSong), 145.f, -278.f);
+        addToggle(m_noItemTriggersToggle, "no-item-triggers", "NO ITEM TRIGGERS", menu_selector(FeaturePopup::onToggleNoItemTriggers), 25.f, -308.f);
+        addToggle(m_noObjectRotationToggle, "no-object-rotation", "NO OBJECT ROTATION", menu_selector(FeaturePopup::onToggleNoObjectRotation), 145.f, -308.f);
     }
 
     void updateNoOrbsToggle() {
@@ -1069,6 +1113,7 @@ protected:
         updateAutoRetryToggle();
         updateAutoCheckpointToggle();
         updateNoOrbsToggle();
+        updateTriggerCheatToggles();
         updateNoReverseToggle();
         updateNoCameraRotationToggle();
         updateNoDualModeToggle();
@@ -1173,6 +1218,30 @@ protected:
     void onToggleNoDualMode(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-dual-mode", false);
         Mod::get()->setSavedValue<bool>("no-dual-mode", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoSfx(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-sfx-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-sfx-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoSong(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-song-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-song-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoItemTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-item-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-item-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoObjectRotation(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-object-rotation", false);
+        Mod::get()->setSavedValue<bool>("no-object-rotation", !enabled);
         updateCategory();
     }
 
@@ -1884,6 +1953,71 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         }
 
         return GJBaseGameLayer::shouldRecordHitboxTrail();
+    }
+
+    bool isActiveGameplayLayer() {
+        auto* play = PlayLayer::get();
+        return play && static_cast<GJBaseGameLayer*>(play) == this;
+    }
+
+    void activatedAudioTrigger(SFXTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-sfx-triggers", false)) return;
+        GJBaseGameLayer::activatedAudioTrigger(object);
+    }
+
+    void activateSFXTrigger(SFXTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-sfx-triggers", false)) return;
+        GJBaseGameLayer::activateSFXTrigger(object);
+    }
+
+    void activateSFXEditTrigger(SFXTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-sfx-triggers", false)) return;
+        GJBaseGameLayer::activateSFXEditTrigger(object);
+    }
+
+    void activateSongTrigger(SongTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-song-triggers", false)) return;
+        GJBaseGameLayer::activateSongTrigger(object);
+    }
+
+    void activateSongEditTrigger(SongTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-song-triggers", false)) return;
+        GJBaseGameLayer::activateSongEditTrigger(object);
+    }
+
+    void activateItemCompareTrigger(ItemTriggerGameObject* object, std::vector<int> const& remapKeys) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-item-triggers", false)) return;
+        GJBaseGameLayer::activateItemCompareTrigger(object, remapKeys);
+    }
+
+    void activateItemEditTrigger(ItemTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-item-triggers", false)) return;
+        GJBaseGameLayer::activateItemEditTrigger(object);
+    }
+
+    void activatePersistentItemTrigger(ItemTriggerGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-item-triggers", false)) return;
+        GJBaseGameLayer::activatePersistentItemTrigger(object);
+    }
+
+    void rotateObject(GameObject* object, float rotation) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-object-rotation", false)) return;
+        GJBaseGameLayer::rotateObject(object, rotation);
+    }
+
+    void rotateObjects(CCArray* objects, float rotation, CCPoint position, CCPoint offset, bool finished, bool unused) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-object-rotation", false)) return;
+        GJBaseGameLayer::rotateObjects(objects, rotation, position, offset, finished, unused);
     }
 
     void playerTouchedRing(PlayerObject* player, RingObject* ring) {

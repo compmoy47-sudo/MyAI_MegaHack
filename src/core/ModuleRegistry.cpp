@@ -50,6 +50,10 @@ namespace myai {
         add("gameplay.no-camera-rotation", "GAMEPLAY", "No Camera Rotation", "Block gameplay screen rotation triggers.", ModuleState::Experimental);
         add("gameplay.no-dual-mode", "GAMEPLAY", "No Dual Mode", "Block entering dual mode while allowing exit.", ModuleState::Experimental);
         add("gameplay.no-orbs", "GAMEPLAY", "No Orbs", "Block player ring activation.", ModuleState::Experimental);
+        add("gameplay.no-sfx-triggers", "GAMEPLAY", "No SFX Triggers", "Block sound-effect trigger playback.", ModuleState::Experimental);
+        add("gameplay.no-song-triggers", "GAMEPLAY", "No Song Triggers", "Block music trigger changes.", ModuleState::Experimental);
+        add("gameplay.no-item-triggers", "GAMEPLAY", "No Item Triggers", "Block item compare, edit and persistent-item triggers.", ModuleState::Experimental);
+        add("gameplay.no-object-rotation", "GAMEPLAY", "No Object Rotation", "Block gameplay object rotation trigger methods.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");
