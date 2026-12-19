@@ -70,6 +70,7 @@ namespace myai {
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.", ModuleState::Experimental);
+        add("bot.hold-jump", "BOT", "Hold Jump", "Keep jump held after a release until disabled or the attempt ends.", ModuleState::Experimental);
         add("bot.input-recorder", "BOT", "Input Recorder", "Record timestamped player input.");
         add("bot.input-playback", "BOT", "Input Playback", "Replay a recorded input stream.");
         add("bot.frame-step", "BOT", "Frame-by-frame", "Advance gameplay one frame at a time.");
@@ -80,7 +81,7 @@ namespace myai {
         add("misc.icons-colors", "MISC", "Unlock Icons / Colors", "Unlock supported icon and color options.");
         add("misc.hide-pause-menu", "MISC", "Hide Pause Menu", "Hide the standard pause menu.");
         add("misc.custom-pause-menu", "MISC", "Custom Pause Menu", "Replace the pause menu presentation.");
-        add("misc.quick-restart", "MISC", "Quick Restart", "Restart the current attempt.");
+        add("misc.quick-restart", "MISC", "Quick Restart", "Restart the current attempt.", ModuleState::Experimental);
         add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 

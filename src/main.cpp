@@ -68,6 +68,8 @@ protected:
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
+    CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
+    CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -616,6 +618,27 @@ protected:
         return rates[getAutoClickerRateIndex()];
     }
 
+    void updateHoldJumpToggle() {
+        if (m_holdJumpToggle) {
+            m_buttonMenu->removeChild(m_holdJumpToggle, true);
+            m_holdJumpToggle = nullptr;
+        }
+        if (m_selectedCategory != 4) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
+        auto sprite = ButtonSprite::create(enabled ? "HOLD JUMP: ON" : "HOLD JUMP: OFF");
+        if (!sprite) return;
+        sprite->setScale(.56f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleHoldJump)
+        );
+        if (!toggle) return;
+
+        m_holdJumpToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -154.f});
+    }
+
     void updateAutoClickerControls() {
         if (m_autoClickerToggle) {
             m_buttonMenu->removeChild(m_autoClickerToggle, true);
@@ -655,6 +678,26 @@ protected:
         }
     }
 
+    void updateQuickRestartButton() {
+        if (m_quickRestartButton) {
+            m_buttonMenu->removeChild(m_quickRestartButton, true);
+            m_quickRestartButton = nullptr;
+        }
+        if (m_selectedCategory != 5) return;
+
+        auto sprite = ButtonSprite::create("QUICK RESTART");
+        if (!sprite) return;
+        sprite->setScale(.56f);
+
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onQuickRestart)
+        );
+        if (!button) return;
+
+        m_quickRestartButton = button;
+        m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -90.f});
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -679,6 +722,22 @@ protected:
         updateHideAttemptsToggle();
         updateVisualToggles();
         updateAutoClickerControls();
+        updateHoldJumpToggle();
+        updateQuickRestartButton();
+    }
+
+    void onToggleHoldJump(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
+        Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onQuickRestart(CCObject*) {
+        auto layer = PlayLayer::get();
+        this->onClose(nullptr);
+        if (layer) {
+            layer->resetLevel();
+        }
     }
 
     void onToggleAutoClicker(CCObject*) {
@@ -978,7 +1037,35 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
     struct Fields {
         float autoClickerTimer = 0.f;
         bool autoClickerHeld = false;
+        bool holdJumpLatched = false;
     };
+
+    void handleButton(bool down, int button, bool isPlayer1) {
+        const bool isJumpButton = button == static_cast<int>(PlayerButton::Jump) && isPlayer1;
+        const bool isActivePlayLayer = PlayLayer::get() &&
+            static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+        const bool holdJumpEnabled = isActivePlayLayer &&
+            Mod::get()->getSavedValue<bool>("hold-jump", false) &&
+            !m_isPaused && m_player1 && !m_player1->m_isDead;
+
+        if (isJumpButton && holdJumpEnabled) {
+            if (down) {
+                GJBaseGameLayer::handleButton(true, button, isPlayer1);
+                m_fields->holdJumpLatched = true;
+            } else if (!m_fields->holdJumpLatched) {
+                GJBaseGameLayer::handleButton(false, button, isPlayer1);
+            }
+            return;
+        }
+
+        if (isJumpButton && m_fields->holdJumpLatched) {
+            GJBaseGameLayer::handleButton(false, button, isPlayer1);
+            m_fields->holdJumpLatched = false;
+            if (!down) return;
+        }
+
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
+    }
 
     void update(float dt) {
         static constexpr float SPEED_FACTORS[] = {
@@ -992,9 +1079,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
         const bool frozen = isActivePlayLayer &&
             Mod::get()->getSavedValue<bool>("freeze-player", false);
-        const bool clickerEnabled = isActivePlayLayer && !frozen &&
-            Mod::get()->getSavedValue<bool>("auto-clicker", false) &&
+        const bool playerCanReceiveInput = isActivePlayLayer && !frozen &&
             m_player1 && !m_player1->m_isDead && !m_isPaused;
+
+        const bool holdJumpEnabled = playerCanReceiveInput &&
+            Mod::get()->getSavedValue<bool>("hold-jump", false);
+        if (m_fields->holdJumpLatched && !holdJumpEnabled) {
+            GJBaseGameLayer::handleButton(
+                false, static_cast<int>(PlayerButton::Jump), true
+            );
+            m_fields->holdJumpLatched = false;
+        }
+
+        const bool clickerEnabled = playerCanReceiveInput &&
+            Mod::get()->getSavedValue<bool>("auto-clicker", false);
 
         if (clickerEnabled) {
             const float interval = 1.f / static_cast<float>(
