@@ -625,6 +625,18 @@ public:
         refreshPage();
     }
 
+    void onToggleSafeMode(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("safe-mode", false);
+        Mod::get()->setSavedValue<bool>("safe-mode", !enabled);
+        refreshPage();
+    }
+
+    void onToggleAutoSafeMode(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-safe-mode", false);
+        Mod::get()->setSavedValue<bool>("auto-safe-mode", !enabled);
+        refreshPage();
+    }
+
     void onOpenStatusPage(CCObject*) { setPage(Page::Status); }
 
     void onCycleTheme(CCObject*) {
