@@ -61,6 +61,14 @@ namespace myai {
         add("triggers.no-spawn-group-triggers", "TRIGGERS", "No Spawn Group Triggers", "Block delayed and ordered group spawning.", ModuleState::Experimental);
         add("triggers.no-spawn-object-triggers", "TRIGGERS", "No Spawn Object Triggers", "Block individual object spawning.", ModuleState::Experimental);
         add("triggers.no-checkpoint-triggers", "TRIGGERS", "No Checkpoint Triggers", "Block checkpoint activation.", ModuleState::Experimental);
+        add("triggers.no-particle-triggers", "TRIGGERS", "No Particle Triggers", "Block particle trigger creation.", ModuleState::Experimental);
+        add("triggers.no-gradient-triggers", "TRIGGERS", "No Gradient Triggers", "Block gradient trigger commands.", ModuleState::Experimental);
+        add("triggers.no-shader-triggers", "TRIGGERS", "No Shader Triggers", "Block shader trigger commands.", ModuleState::Experimental);
+        add("triggers.no-transform-triggers", "TRIGGERS", "No Transform Triggers", "Block transform trigger commands.", ModuleState::Experimental);
+        add("triggers.no-area-effect-triggers", "TRIGGERS", "No Area Effect Triggers", "Block area effect triggers.", ModuleState::Experimental);
+        add("triggers.no-advanced-follow-triggers", "TRIGGERS", "No Advanced Follow", "Block advanced follow edit trigger commands.", ModuleState::Experimental);
+        add("triggers.no-audio-visualizer", "TRIGGERS", "No Audio Visualizer", "Block the built-in audio visualizer.", ModuleState::Experimental);
+        add("triggers.no-background-art-follow", "TRIGGERS", "No Background Art Follow", "Block camera-driven background art movement.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");

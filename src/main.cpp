@@ -103,6 +103,14 @@ protected:
     CCMenuItemSpriteExtra* m_noSpawnGroupTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpawnObjectTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCheckpointTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noParticleTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGradientTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noShaderTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noTransformTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noAreaEffectTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noAdvancedFollowToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noAudioVisualizerToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noBackgroundArtToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -282,6 +290,14 @@ protected:
         remove(m_noSpawnGroupTriggersToggle);
         remove(m_noSpawnObjectTriggersToggle);
         remove(m_noCheckpointTriggersToggle);
+        remove(m_noParticleTriggersToggle);
+        remove(m_noGradientTriggersToggle);
+        remove(m_noShaderTriggersToggle);
+        remove(m_noTransformTriggersToggle);
+        remove(m_noAreaEffectTriggersToggle);
+        remove(m_noAdvancedFollowToggle);
+        remove(m_noAudioVisualizerToggle);
+        remove(m_noBackgroundArtToggle);
 
         if (m_selectedCategory != 6) return;
 
@@ -298,28 +314,38 @@ protected:
                 fmt::format("{}: {}", label, enabled ? "OFF" : "ON").c_str()
             );
             if (!sprite) return;
-            sprite->setScale(.44f);
+            sprite->setScale(.40f);
             node = CCMenuItemSpriteExtra::create(sprite, this, handler);
-            if (node) {
-                m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
-            }
+            if (node) m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
         };
 
-        addToggle(m_noSfxToggle, "no-sfx-triggers", "NO SFX", menu_selector(FeaturePopup::onToggleNoSfx), 25.f, -72.f);
-        addToggle(m_noSongToggle, "no-song-triggers", "NO SONG", menu_selector(FeaturePopup::onToggleNoSong), 145.f, -72.f);
-        addToggle(m_noItemTriggersToggle, "no-item-triggers", "NO ITEM TRIGGERS", menu_selector(FeaturePopup::onToggleNoItemTriggers), 25.f, -102.f);
-        addToggle(m_noObjectRotationToggle, "no-object-rotation", "NO OBJECT ROTATION", menu_selector(FeaturePopup::onToggleNoObjectRotation), 145.f, -102.f);
-        addToggle(m_noColorTriggersToggle, "no-color-triggers", "NO COLOR", menu_selector(FeaturePopup::onToggleNoColorTriggers), 25.f, -132.f);
-        addToggle(m_noPlayerControlTriggersToggle, "no-player-control-triggers", "NO PLAYER CONTROL", menu_selector(FeaturePopup::onToggleNoPlayerControlTriggers), 145.f, -132.f);
-        addToggle(m_noMoveTriggersToggle, "no-move-triggers", "NO MOVE", menu_selector(FeaturePopup::onToggleNoMoveTriggers), 25.f, -162.f);
-        addToggle(m_noRotateTriggersToggle, "no-rotate-triggers", "NO ROTATE", menu_selector(FeaturePopup::onToggleNoRotateTriggers), 145.f, -162.f);
-        addToggle(m_noTimerTriggersToggle, "no-timer-triggers", "NO TIMER", menu_selector(FeaturePopup::onToggleNoTimerTriggers), 25.f, -192.f);
-        addToggle(m_noEventLinkTriggersToggle, "no-event-link-triggers", "NO EVENT LINK", menu_selector(FeaturePopup::onToggleNoEventLinkTriggers), 145.f, -192.f);
-        addToggle(m_noKeyframeTriggersToggle, "no-keyframe-triggers", "NO KEYFRAME", menu_selector(FeaturePopup::onToggleNoKeyframeTriggers), 25.f, -222.f);
-        addToggle(m_noGroupTriggersToggle, "no-group-triggers", "NO GROUP", menu_selector(FeaturePopup::onToggleNoGroupTriggers), 145.f, -222.f);
-        addToggle(m_noSpawnGroupTriggersToggle, "no-spawn-group-triggers", "NO SPAWN GROUP", menu_selector(FeaturePopup::onToggleNoSpawnGroupTriggers), 25.f, -252.f);
-        addToggle(m_noSpawnObjectTriggersToggle, "no-spawn-object-triggers", "NO SPAWN OBJECT", menu_selector(FeaturePopup::onToggleNoSpawnObjectTriggers), 145.f, -252.f);
-        addToggle(m_noCheckpointTriggersToggle, "no-checkpoint-triggers", "NO CHECKPOINT", menu_selector(FeaturePopup::onToggleNoCheckpointTriggers), 86.f, -282.f);
+        static constexpr float ROWS[] = {
+            -72.f, -96.f, -120.f, -144.f, -168.f, -192.f,
+            -216.f, -240.f, -264.f, -288.f, -312.f, -336.f
+        };
+        addToggle(m_noSfxToggle, "no-sfx-triggers", "NO SFX", menu_selector(FeaturePopup::onToggleNoSfx), 25.f, ROWS[0]);
+        addToggle(m_noSongToggle, "no-song-triggers", "NO SONG", menu_selector(FeaturePopup::onToggleNoSong), 145.f, ROWS[0]);
+        addToggle(m_noItemTriggersToggle, "no-item-triggers", "NO ITEM", menu_selector(FeaturePopup::onToggleNoItemTriggers), 25.f, ROWS[1]);
+        addToggle(m_noObjectRotationToggle, "no-object-rotation", "NO OBJECT ROTATION", menu_selector(FeaturePopup::onToggleNoObjectRotation), 145.f, ROWS[1]);
+        addToggle(m_noColorTriggersToggle, "no-color-triggers", "NO COLOR", menu_selector(FeaturePopup::onToggleNoColorTriggers), 25.f, ROWS[2]);
+        addToggle(m_noPlayerControlTriggersToggle, "no-player-control-triggers", "NO PLAYER CONTROL", menu_selector(FeaturePopup::onToggleNoPlayerControlTriggers), 145.f, ROWS[2]);
+        addToggle(m_noMoveTriggersToggle, "no-move-triggers", "NO MOVE", menu_selector(FeaturePopup::onToggleNoMoveTriggers), 25.f, ROWS[3]);
+        addToggle(m_noRotateTriggersToggle, "no-rotate-triggers", "NO ROTATE", menu_selector(FeaturePopup::onToggleNoRotateTriggers), 145.f, ROWS[3]);
+        addToggle(m_noTimerTriggersToggle, "no-timer-triggers", "NO TIMER", menu_selector(FeaturePopup::onToggleNoTimerTriggers), 25.f, ROWS[4]);
+        addToggle(m_noEventLinkTriggersToggle, "no-event-link-triggers", "NO EVENT", menu_selector(FeaturePopup::onToggleNoEventLinkTriggers), 145.f, ROWS[4]);
+        addToggle(m_noKeyframeTriggersToggle, "no-keyframe-triggers", "NO KEYFRAME", menu_selector(FeaturePopup::onToggleNoKeyframeTriggers), 25.f, ROWS[5]);
+        addToggle(m_noGroupTriggersToggle, "no-group-triggers", "NO GROUP", menu_selector(FeaturePopup::onToggleNoGroupTriggers), 145.f, ROWS[5]);
+        addToggle(m_noSpawnGroupTriggersToggle, "no-spawn-group-triggers", "NO SPAWN GROUP", menu_selector(FeaturePopup::onToggleNoSpawnGroupTriggers), 25.f, ROWS[6]);
+        addToggle(m_noSpawnObjectTriggersToggle, "no-spawn-object-triggers", "NO SPAWN OBJECT", menu_selector(FeaturePopup::onToggleNoSpawnObjectTriggers), 145.f, ROWS[6]);
+        addToggle(m_noCheckpointTriggersToggle, "no-checkpoint-triggers", "NO CHECKPOINT", menu_selector(FeaturePopup::onToggleNoCheckpointTriggers), 25.f, ROWS[7]);
+        addToggle(m_noParticleTriggersToggle, "no-particle-triggers", "NO PARTICLES", menu_selector(FeaturePopup::onToggleNoParticleTriggers), 145.f, ROWS[7]);
+        addToggle(m_noGradientTriggersToggle, "no-gradient-triggers", "NO GRADIENT", menu_selector(FeaturePopup::onToggleNoGradientTriggers), 25.f, ROWS[8]);
+        addToggle(m_noShaderTriggersToggle, "no-shader-triggers", "NO SHADER", menu_selector(FeaturePopup::onToggleNoShaderTriggers), 145.f, ROWS[8]);
+        addToggle(m_noTransformTriggersToggle, "no-transform-triggers", "NO TRANSFORM", menu_selector(FeaturePopup::onToggleNoTransformTriggers), 25.f, ROWS[9]);
+        addToggle(m_noAreaEffectTriggersToggle, "no-area-effect-triggers", "NO AREA FX", menu_selector(FeaturePopup::onToggleNoAreaEffectTriggers), 145.f, ROWS[9]);
+        addToggle(m_noAdvancedFollowToggle, "no-advanced-follow-triggers", "NO ADV FOLLOW", menu_selector(FeaturePopup::onToggleNoAdvancedFollow), 25.f, ROWS[10]);
+        addToggle(m_noAudioVisualizerToggle, "no-audio-visualizer", "NO AUDIO VIS", menu_selector(FeaturePopup::onToggleNoAudioVisualizer), 145.f, ROWS[10]);
+        addToggle(m_noBackgroundArtToggle, "no-background-art-follow", "NO BG ART FOLLOW", menu_selector(FeaturePopup::onToggleNoBackgroundArt), 86.f, ROWS[11]);
     }
 
     void updateNoOrbsToggle() {
@@ -1337,6 +1363,54 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoParticleTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-particle-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-particle-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGradientTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-gradient-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-gradient-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoShaderTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-shader-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-shader-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoTransformTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-transform-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-transform-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoAreaEffectTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-area-effect-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-area-effect-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoAdvancedFollow(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-advanced-follow-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-advanced-follow-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoAudioVisualizer(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-audio-visualizer", false);
+        Mod::get()->setSavedValue<bool>("no-audio-visualizer", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoBackgroundArt(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-background-art-follow", false);
+        Mod::get()->setSavedValue<bool>("no-background-art-follow", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoSfx(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-sfx-triggers", false);
         Mod::get()->setSavedValue<bool>("no-sfx-triggers", !enabled);
@@ -2111,6 +2185,58 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         if (isActiveGameplayLayer() &&
             Mod::get()->getSavedValue<bool>("no-rotate-triggers", false)) return;
         GJBaseGameLayer::triggerDynamicRotateCommand(object);
+    }
+
+    cocos2d::CCParticleSystemQuad* spawnParticle(
+        char const* plist, int zOrder, cocos2d::tCCPositionType positionType, cocos2d::CCPoint position
+    ) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-particle-triggers", false)) return nullptr;
+        return GJBaseGameLayer::spawnParticle(plist, zOrder, positionType, position);
+    }
+
+    void spawnParticleTrigger(int particleID, cocos2d::CCPoint position, float rotation, float scale) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-particle-triggers", false)) return;
+        GJBaseGameLayer::spawnParticleTrigger(particleID, position, rotation, scale);
+    }
+
+    void triggerGradientCommand(GradientTriggerObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-gradient-triggers", false)) return;
+        GJBaseGameLayer::triggerGradientCommand(object);
+    }
+
+    void triggerShaderCommand(ShaderGameObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-shader-triggers", false)) return;
+        GJBaseGameLayer::triggerShaderCommand(object);
+    }
+
+    void triggerTransformCommand(TransformTriggerGameObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-transform-triggers", false)) return;
+        GJBaseGameLayer::triggerTransformCommand(object);
+    }
+
+    void triggerAreaEffect(EnterEffectObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-area-effect-triggers", false)) return;
+        GJBaseGameLayer::triggerAreaEffect(object);
+    }
+
+    void triggerAdvancedFollowEditCommand(AdvancedFollowEditObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-advanced-follow-triggers", false)) return;
+        GJBaseGameLayer::triggerAdvancedFollowEditCommand(object);
+    }
+
+    void toggleAudioVisualizer(bool visible) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-audio-visualizer", false)) return;
+        GJBaseGameLayer::toggleAudioVisualizer(visible);
+    }
+
+    void updateAudioVisualizer() {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-audio-visualizer", false)) return;
+        GJBaseGameLayer::updateAudioVisualizer();
+    }
+
+    void updateCameraBGArt(cocos2d::CCPoint position, float zoom) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-background-art-follow", false)) return;
+        GJBaseGameLayer::updateCameraBGArt(position, zoom);
     }
 
     void activateTimerTrigger(TimerTriggerGameObject* object, std::vector<int> const& remapKeys) {
