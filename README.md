@@ -32,6 +32,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Time Warp** is an experimental player option. It sends a normal 1× multiplier to time-warp updates while enabled; enable before entering a level with time-warp portals for predictable results.
 - **Instant Complete** is an experimental action available from `GAMEPLAY`. It invokes the active PlayLayer's level-completion method; use only in test/local contexts until runtime behaviour is confirmed.
 - **Auto Retry** is an experimental gameplay option. After a player death, it schedules a delayed restart and checks that the setting remains enabled and the same PlayLayer is still active.
+- **Auto Checkpoint** is an experimental gameplay option. It places a checkpoint every five seconds while Practice Mode is active, the player is alive, and the level is not paused.
 - **No Reverse** is an experimental gameplay option. It blocks reverse-direction trigger calls while enabled.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.
 - **No Dual Mode** is an experimental gameplay option. It blocks dual-mode activation while allowing the game to turn dual mode off.
@@ -42,7 +43,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The twenty-six experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The twenty-seven experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

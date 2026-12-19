@@ -70,6 +70,7 @@ protected:
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
     CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
+    CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -82,18 +83,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 420.f)) {
+        if (!Popup::init(460.f, 480.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 420.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 480.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 368.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 428.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -183,6 +184,27 @@ protected:
 
         m_disableShakeToggle = toggle;
         m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {145.f, -76.f});
+    }
+
+    void updateAutoCheckpointToggle() {
+        if (m_autoCheckpointToggle) {
+            m_buttonMenu->removeChild(m_autoCheckpointToggle, true);
+            m_autoCheckpointToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-checkpoint", false);
+        auto sprite = ButtonSprite::create(enabled ? "AUTO CHECKPOINT: ON" : "AUTO CHECKPOINT: OFF");
+        if (!sprite) return;
+        sprite->setScale(.5f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleAutoCheckpoint)
+        );
+        if (!toggle) return;
+
+        m_autoCheckpointToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -222.f});
     }
 
     void updateAutoRetryToggle() {
@@ -713,6 +735,7 @@ protected:
         updateNoDeathEffectToggle();
         updateDisableShakeToggle();
         updateAutoRetryToggle();
+        updateAutoCheckpointToggle();
         updateNoReverseToggle();
         updateNoCameraRotationToggle();
         updateNoDualModeToggle();
@@ -785,6 +808,12 @@ protected:
     void onToggleNoCameraRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-rotation", false);
         Mod::get()->setSavedValue<bool>("no-camera-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleAutoCheckpoint(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-checkpoint", false);
+        Mod::get()->setSavedValue<bool>("auto-checkpoint", !enabled);
         updateCategory();
     }
 
@@ -1038,6 +1067,7 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         float autoClickerTimer = 0.f;
         bool autoClickerHeld = false;
         bool holdJumpLatched = false;
+        double nextAutoCheckpointTime = 0.0;
     };
 
     void handleButton(bool down, int button, bool isPlayer1) {
@@ -1089,6 +1119,24 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
                 false, static_cast<int>(PlayerButton::Jump), true
             );
             m_fields->holdJumpLatched = false;
+        }
+
+        const bool autoCheckpointEnabled =
+            isActivePlayLayer && !frozen && m_isPracticeMode &&
+            Mod::get()->getSavedValue<bool>("auto-checkpoint", false) &&
+            m_player1 && !m_player1->m_isDead &&
+            !(PlayLayer::get() && PlayLayer::get()->m_isPaused);
+
+        if (autoCheckpointEnabled) {
+            if (auto* layer = PlayLayer::get()) {
+                if (layer->m_currentTime >= m_fields->nextAutoCheckpointTime) {
+                    layer->markCheckpoint();
+                    m_fields->nextAutoCheckpointTime = layer->m_currentTime + 5.0;
+                }
+            }
+        } else if (!Mod::get()->getSavedValue<bool>("auto-checkpoint", false) ||
+                   !isActivePlayLayer) {
+            m_fields->nextAutoCheckpointTime = 0.0;
         }
 
         const bool clickerEnabled = playerCanReceiveInput &&

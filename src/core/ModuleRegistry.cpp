@@ -35,7 +35,7 @@ namespace myai {
 
         // GAMEPLAY
         add("gameplay.practice-music", "GAMEPLAY", "Practice Music Hack", "Keep music synchronized in Practice Mode.");
-        add("gameplay.auto-checkpoint", "GAMEPLAY", "Auto Checkpoint", "Place checkpoints automatically.");
+        add("gameplay.auto-checkpoint", "GAMEPLAY", "Auto Checkpoint", "Place a checkpoint every five seconds in Practice Mode.", ModuleState::Experimental);
         add("gameplay.start-position", "GAMEPLAY", "Start Position Switcher", "Manage saved start positions.");
         add("gameplay.hitboxes", "GAMEPLAY", "Show Hitboxes", "Visualize collision bounds.");
         add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
