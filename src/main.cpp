@@ -6,25 +6,152 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <cstddef>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "core/ModuleRegistry.hpp"
 
 using namespace geode::prelude;
 
 namespace {
+    int g_myaiInputClicks = 0;
     static constexpr const char* CATEGORIES[] = {
         "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC", "TRIGGERS"
     };
     static constexpr size_t CATEGORY_COUNT = sizeof(CATEGORIES) / sizeof(CATEGORIES[0]);
 
+    static constexpr const char* PROFILE_BOOL_KEYS[] = {
+        "auto-checkpoint", "auto-clicker", "auto-retry", "disable-ghost-effect",
+        "disable-player-fx", "disable-player-particles", "disable-player-trail",
+        "disable-shake", "disable-spider-dash-effect", "disable-triggers",
+        "force-low-detail", "freeze-player", "hide-attempt-label",
+        "hide-attempts-progress", "hide-background", "hide-death-markers",
+        "hide-ground", "hide-ground-1", "hide-ground-2", "hide-info-label",
+        "hide-level-objects", "hide-middleground", "hide-onscreen-controls",
+        "hide-percentage-label", "hide-player", "hide-player-2", "hide-progress-bar",
+        "hide-progress-fill", "hold-jump", "no-advanced-follow-triggers",
+        "no-area-effect-triggers", "no-audio-visualizer", "no-background-art-follow",
+        "no-camera-offset", "no-camera-rotation", "no-camera-zoom",
+        "no-checkpoint-triggers", "no-color-triggers", "no-death-effect",
+        "no-dual-mode", "no-event-link-triggers", "no-gameplay-rotation",
+        "no-gradient-triggers", "no-gravity-flip", "no-group-triggers",
+        "no-item-triggers", "no-keyframe-triggers", "no-mirror", "no-mode-portals",
+        "no-move-triggers", "no-object-rotation", "no-orbs", "no-particle-triggers",
+        "no-player-control-triggers", "no-player-rotation", "no-reverse",
+        "no-rotate-triggers", "no-sfx-triggers", "no-shader-triggers",
+        "no-song-triggers", "no-spawn-group-triggers", "no-spawn-object-triggers",
+        "no-teleport", "no-time-warp", "no-timer-triggers", "no-transform-triggers",
+        "noclip", "show-hitbox-trail", "show-hitboxes"
+    };
+
+    struct KeybindOption {
+        const char* key;
+        const char* label;
+    };
+
+    static constexpr KeybindOption KEYBIND_OPTIONS[] = {
+        {"noclip", "Noclip"},
+        {"speedhack", "Speedhack"},
+        {"freeze-player", "Freeze Player"},
+        {"instant-complete", "Instant Complete"},
+        {"auto-retry", "Auto Retry"},
+        {"auto-checkpoint", "Auto Checkpoint"},
+        {"auto-clicker", "Auto Clicker"},
+        {"hold-jump", "Hold Jump"},
+        {"no-mirror", "No Mirror"},
+        {"no-gravity-flip", "No Gravity Flip"},
+        {"no-time-warp", "No Time Warp"},
+        {"no-mode-portals", "No Mode Portals"},
+        {"no-teleport", "No Teleport"},
+        {"no-gameplay-rotation", "No Gameplay Rotation"},
+        {"disable-shake", "Disable Shake"},
+        {"hide-player", "Hide Player"},
+        {"show-hitboxes", "Show Hitboxes"},
+        {"quick-restart", "Quick Restart"}
+    };
+
+    const char* uiText(const char* english, const char* russian) {
+        return Mod::get()->getSavedValue<int>("language", 0) == 1 ? russian : english;
+    }
+
+    const char* getUIFont() {
+        switch (Mod::get()->getSavedValue<int>("font-index", 0)) {
+            case 1: return "bigFont.fnt";
+            case 2: return "goldFont.fnt";
+            default: return "chatFont.fnt";
+        }
+    }
+
+    float getUIScale() {
+        static constexpr float scales[] = {.85f, .95f, 1.f, 1.05f, 1.15f};
+        int index = Mod::get()->getSavedValue<int>("interface-scale", 2);
+        if (index < 0 || index >= 5) index = 2;
+        return scales[index];
+    }
+
+    ccColor3B getAccentColor() {
+        switch (Mod::get()->getSavedValue<int>("accent-color", 0)) {
+            case 1: return {177, 115, 255};
+            case 2: return {75, 210, 145};
+            case 3: return {255, 170, 70};
+            case 4: return {245, 90, 105};
+            default: return {70, 155, 255};
+        }
+    }
+
+    ccColor4B getPanelColor() {
+        int opacity = Mod::get()->getSavedValue<int>("background-opacity", 2);
+        static constexpr GLubyte alphas[] = {145, 180, 215, 245};
+        if (opacity < 0 || opacity >= 4) opacity = 2;
+        const auto alpha = alphas[opacity];
+        if (Mod::get()->getSavedValue<int>("theme", 0) == 1) {
+            return {224, 229, 239, alpha};
+        }
+        return {17, 20, 29, alpha};
+    }
+
+    ccColor4B getSidebarColor() {
+        if (Mod::get()->getSavedValue<int>("theme", 0) == 1) {
+            return {192, 202, 220, 245};
+        }
+        return {11, 14, 22, 250};
+    }
+
+    bool shouldHideMyAILaunchers() {
+        return Mod::get()->getSavedValue<bool>("hide-menu", false) ||
+            Mod::get()->getSavedValue<bool>("stream-proof", false);
+    }
+
+    std::string lowerCopy(std::string value) {
+        std::transform(value.begin(), value.end(), value.begin(),
+            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        return value;
+    }
+
+    std::string localizedCategory(const std::string& category) {
+        if (Mod::get()->getSavedValue<int>("language", 0) != 1) return category;
+        if (category == "PLAYER") return "ИГРОК";
+        if (category == "GAMEPLAY") return "ГЕЙМПЛЕЙ";
+        if (category == "CREATOR") return "СОЗДАТЕЛЬ";
+        if (category == "VISUALS") return "ВИЗУАЛ";
+        if (category == "BOT") return "БОТ";
+        if (category == "MISC") return "РАЗНОЕ";
+        if (category == "TRIGGERS") return "ТРИГГЕРЫ";
+        return category;
+    }
+
     std::string buildCategoryText(const std::string& category) {
         auto const& modules = myai::ModuleRegistry::get().modules();
         std::ostringstream out;
         size_t count = 0;
+        const bool showDescriptions = Mod::get()->getSavedValue<bool>("show-tooltips", false);
 
         for (auto const& module : modules) {
             if (module.category != category) continue;
@@ -38,20 +165,577 @@ namespace {
             }
 
             out << module.name << " — " << status << "\n";
+            if (showDescriptions) out << "  " << module.description << "\n";
         }
 
-        if (count == 0) {
-            out << "No features in this category yet.";
-        }
-
+        if (count == 0) out << "No features in this category yet.";
         return out.str();
     }
+
+    std::string buildSearchText(const std::string& query) {
+        auto const& modules = myai::ModuleRegistry::get().modules();
+        const auto wanted = lowerCopy(query);
+        std::ostringstream out;
+        size_t count = 0;
+        const bool showDescriptions = Mod::get()->getSavedValue<bool>("show-tooltips", false);
+
+        for (auto const& module : modules) {
+            const auto haystack = lowerCopy(
+                module.name + " " + module.id + " " + module.description + " " + module.category
+            );
+            if (haystack.find(wanted) == std::string::npos) continue;
+
+            ++count;
+            const char* status = "NOT IMPLEMENTED";
+            if (module.state == myai::ModuleState::Available) status = "READY";
+            else if (module.state == myai::ModuleState::Experimental) status = "EXPERIMENTAL";
+
+            out << module.name << " [" << module.category << "] — " << status << "\n";
+            if (showDescriptions) out << "  " << module.description << "\n";
+        }
+
+        if (count == 0) out << "No matching cheats found.";
+        else out << "\nMatches: " << count;
+        return out.str();
+    }
+
+    bool hasGameplayCheatEnabled() {
+        static constexpr const char* keys[] = {
+            "noclip", "freeze-player", "auto-clicker", "hold-jump", "auto-retry",
+            "no-gravity-flip", "no-time-warp", "no-mode-portals", "no-teleport",
+            "no-gameplay-rotation", "no-dual-mode", "no-reverse", "no-orbs",
+            "disable-triggers"
+        };
+        for (auto key : keys) {
+            if (Mod::get()->getSavedValue<bool>(key, false)) return true;
+        }
+        return Mod::get()->getSavedValue<int>("speed-level", 0) != 0;
+    }
+
+    bool hasVisualCheatEnabled() {
+        static constexpr const char* keys[] = {
+            "no-death-effect", "disable-shake", "hide-player", "hide-player-2",
+            "hide-attempts-progress", "hide-attempt-label", "hide-percentage-label",
+            "hide-progress-bar", "hide-progress-fill", "hide-info-label",
+            "hide-death-markers", "disable-player-trail", "disable-player-particles",
+            "disable-ghost-effect", "disable-spider-dash-effect", "disable-player-fx",
+            "hide-background", "hide-ground", "hide-ground-1", "hide-ground-2",
+            "hide-middleground", "hide-level-objects", "force-low-detail",
+            "show-hitboxes", "show-hitbox-trail"
+        };
+        for (auto key : keys) {
+            if (Mod::get()->getSavedValue<bool>(key, false)) return true;
+        }
+        return false;
+    }
+
+    void dispatchKeybind(const KeybindOption& option) {
+        auto mod = Mod::get();
+        const std::string_view key = option.key;
+
+        if (key == "speedhack") {
+            int value = mod->getSavedValue<int>("speed-level", 0);
+            mod->setSavedValue<int>("speed-level", (value + 1) % 5);
+            return;
+        }
+        if (key == "instant-complete") {
+            if (auto* layer = PlayLayer::get()) layer->levelComplete();
+            return;
+        }
+        if (key == "quick-restart") {
+            if (auto* layer = PlayLayer::get()) layer->resetLevel();
+            return;
+        }
+
+        const bool enabled = mod->getSavedValue<bool>(key, false);
+        mod->setSavedValue<bool>(key, !enabled);
+    }
 }
+
+class SystemPopup final : public Popup {
+protected:
+    enum class Page : int { General, Interface, Profiles, Keybinds, Status };
+
+    CCLayerColor* m_background = nullptr;
+    Label* m_pageLabel = nullptr;
+    Label* m_infoLabel = nullptr;
+    TextInput* m_profileNameInput = nullptr;
+    std::vector<CCMenuItemSpriteExtra*> m_dynamicButtons;
+    Page m_page = Page::General;
+    int m_keybindTarget = 0;
+    bool m_waitingForKey = false;
+
+    void addControl(std::string const& label, float x, float y, SEL_MenuHandler callback, float scale = .56f) {
+        auto sprite = ButtonSprite::create(label.c_str());
+        if (!sprite) return;
+        sprite->setScale(scale);
+        auto button = CCMenuItemSpriteExtra::create(sprite, this, callback);
+        if (!button) return;
+        m_buttonMenu->addChildAtPosition(button, Anchor::Center, {x, y});
+        m_dynamicButtons.push_back(button);
+    }
+
+    void clearControls() {
+        for (auto* button : m_dynamicButtons) {
+            if (button) m_buttonMenu->removeChild(button, true);
+        }
+        m_dynamicButtons.clear();
+    }
+
+    int getSelectedKeybind() const {
+        return Mod::get()->getSavedValue<int>("keybind-target-index", 0);
+    }
+
+    std::string selectedKeybindKey() const {
+        int index = getSelectedKeybind();
+        if (index < 0 || index >= static_cast<int>(std::size(KEYBIND_OPTIONS))) index = 0;
+        return KEYBIND_OPTIONS[index].key;
+    }
+
+    void saveProfile(int slot) {
+        auto mod = Mod::get();
+        const std::string name = m_profileNameInput ? m_profileNameInput->getString() : "";
+        for (auto key : PROFILE_BOOL_KEYS) {
+            const auto destination = fmt::format("myai-profile-{}-{}", slot, key);
+            mod->setSavedValue<bool>(destination, mod->getSavedValue<bool>(key, false));
+        }
+        for (auto key : {"speed-level", "auto-clicker-rate", "player-scale-level", "player-opacity-level"}) {
+            const auto destination = fmt::format("myai-profile-{}-{}", slot, key);
+            mod->setSavedValue<int>(destination, mod->getSavedValue<int>(key, 0));
+        }
+        mod->setSavedValue<std::string>(
+            fmt::format("myai-profile-{}-name", slot),
+            name.empty() ? fmt::format("Profile {}", slot) : name
+        );
+        mod->setSavedValue<bool>(fmt::format("myai-profile-{}-exists", slot), true);
+
+        if (m_infoLabel) m_infoLabel->setString(fmt::format("Saved profile slot {}.", slot));
+    }
+
+    void loadProfile(int slot) {
+        auto mod = Mod::get();
+        if (!mod->getSavedValue<bool>(fmt::format("myai-profile-{}-exists", slot), false)) {
+            if (m_infoLabel) m_infoLabel->setString(fmt::format("Profile slot {} is empty.", slot));
+            return;
+        }
+
+        for (auto key : PROFILE_BOOL_KEYS) {
+            const auto source = fmt::format("myai-profile-{}-{}", slot, key);
+            mod->setSavedValue<bool>(key, mod->getSavedValue<bool>(source, false));
+        }
+        for (auto key : {"speed-level", "auto-clicker-rate", "player-scale-level", "player-opacity-level"}) {
+            const auto source = fmt::format("myai-profile-{}-{}", slot, key);
+            mod->setSavedValue<int>(key, mod->getSavedValue<int>(source, 0));
+        }
+
+        const auto name = mod->getSavedValue<std::string>(
+            fmt::format("myai-profile-{}-name", slot), fmt::format("Profile {}", slot)
+        );
+        if (m_profileNameInput) m_profileNameInput->setString(name);
+        if (m_infoLabel) m_infoLabel->setString(fmt::format("Loaded: {}", name));
+    }
+
+    void refreshPage() {
+        clearControls();
+        if (m_profileNameInput) m_profileNameInput->setVisible(m_page == Page::Profiles);
+
+        switch (m_page) {
+            case Page::General: {
+                m_pageLabel->setString(uiText("GENERAL", "ОБЩЕЕ"));
+                addControl(
+                    fmt::format("{}: {}", uiText("Language", "Язык"),
+                        uiText("English", "Русский")),
+                    0.f, 95.f, menu_selector(SystemPopup::onCycleLanguage), .60f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Stream Proof", "Режим стрима"),
+                        Mod::get()->getSavedValue<bool>("stream-proof", false) ? "ON" : "OFF"),
+                    0.f, 45.f, menu_selector(SystemPopup::onToggleStreamProof), .60f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Hide Menu", "Скрыть меню"),
+                        Mod::get()->getSavedValue<bool>("hide-menu", false) ? "ON" : "OFF"),
+                    0.f, -5.f, menu_selector(SystemPopup::onToggleHideMenu), .60f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Cheat Indicator", "Индикатор читов"),
+                        Mod::get()->getSavedValue<bool>("show-cheat-indicator", false) ? "ON" : "OFF"),
+                    0.f, -55.f, menu_selector(SystemPopup::onToggleCheatIndicator), .60f
+                );
+                addControl(
+                    uiText("Open Status Settings", "Настройки статуса"),
+                    0.f, -105.f, menu_selector(SystemPopup::onOpenStatusPage), .60f
+                );
+                break;
+            }
+            case Page::Interface: {
+                static constexpr const char* themes[] = {"Dark", "Light"};
+                static constexpr const char* accents[] = {"Blue", "Purple", "Green", "Orange", "Red"};
+                static constexpr const char* fonts[] = {"Chat", "Big", "Gold"};
+                static constexpr const char* scales[] = {"85%", "95%", "100%", "105%", "115%"};
+                static constexpr const char* opacities[] = {"60%", "75%", "90%", "100%"};
+                static constexpr const char* animations[] = {"0.5x", "1.0x", "1.5x", "2.0x"};
+
+                int theme = Mod::get()->getSavedValue<int>("theme", 0); if (theme < 0 || theme > 1) theme = 0;
+                int accent = Mod::get()->getSavedValue<int>("accent-color", 0); if (accent < 0 || accent > 4) accent = 0;
+                int font = Mod::get()->getSavedValue<int>("font-index", 0); if (font < 0 || font > 2) font = 0;
+                int scale = Mod::get()->getSavedValue<int>("interface-scale", 2); if (scale < 0 || scale > 4) scale = 2;
+                int opacity = Mod::get()->getSavedValue<int>("background-opacity", 2); if (opacity < 0 || opacity > 3) opacity = 2;
+                int animation = Mod::get()->getSavedValue<int>("animation-speed", 1); if (animation < 0 || animation > 3) animation = 1;
+
+                m_pageLabel->setString(uiText("INTERFACE", "ИНТЕРФЕЙС"));
+                addControl(fmt::format("Theme: {}", themes[theme]), 0.f, 112.f, menu_selector(SystemPopup::onCycleTheme));
+                addControl(fmt::format("Accent Color: {}", accents[accent]), 0.f, 67.f, menu_selector(SystemPopup::onCycleAccent));
+                addControl(fmt::format("Font: {}", fonts[font]), 0.f, 22.f, menu_selector(SystemPopup::onCycleFont));
+                addControl(fmt::format("Menu Scale: {}", scales[scale]), 0.f, -23.f, menu_selector(SystemPopup::onCycleScale));
+                addControl(fmt::format("Background Opacity: {}", opacities[opacity]), 0.f, -68.f, menu_selector(SystemPopup::onCycleOpacity));
+                addControl(fmt::format("Animation Speed: {}", animations[animation]), 0.f, -113.f, menu_selector(SystemPopup::onCycleAnimation));
+                addControl(
+                    fmt::format("{}: {}", uiText("Show Tooltips", "Описания функций"),
+                        Mod::get()->getSavedValue<bool>("show-tooltips", false) ? "ON" : "OFF"),
+                    0.f, -158.f, menu_selector(SystemPopup::onToggleTooltips), .54f
+                );
+                addControl(uiText("Sort Windows / Center", "Сортировать окна / Центрировать"),
+                    0.f, -203.f, menu_selector(SystemPopup::onSortWindows), .48f);
+                if (m_infoLabel) m_infoLabel->setString(uiText(
+                    "Blur needs a dedicated shader and is not enabled yet.",
+                    "Размытие требует отдельного шейдера и пока недоступно."
+                ));
+                break;
+            }
+            case Page::Profiles: {
+                m_pageLabel->setString(uiText("PROFILES", "ПРОФИЛИ"));
+                addControl(uiText("SAVE SLOT 1", "СОХРАНИТЬ СЛОТ 1"), -92.f, 48.f, menu_selector(SystemPopup::onSave1), .54f);
+                addControl(uiText("LOAD SLOT 1", "ЗАГРУЗИТЬ СЛОТ 1"), 92.f, 48.f, menu_selector(SystemPopup::onLoad1), .54f);
+                addControl(uiText("SAVE SLOT 2", "СОХРАНИТЬ СЛОТ 2"), -92.f, -4.f, menu_selector(SystemPopup::onSave2), .54f);
+                addControl(uiText("LOAD SLOT 2", "ЗАГРУЗИТЬ СЛОТ 2"), 92.f, -4.f, menu_selector(SystemPopup::onLoad2), .54f);
+                addControl(uiText("SAVE SLOT 3", "СОХРАНИТЬ СЛОТ 3"), -92.f, -56.f, menu_selector(SystemPopup::onSave3), .54f);
+                addControl(uiText("LOAD SLOT 3", "ЗАГРУЗИТЬ СЛОТ 3"), 92.f, -56.f, menu_selector(SystemPopup::onLoad3), .54f);
+                if (m_infoLabel) m_infoLabel->setString(uiText(
+                    "Type a name, then save the current enabled feature set.",
+                    "Введи название и сохрани текущий набор включённых функций."
+                ));
+                break;
+            }
+            case Page::Keybinds: {
+                const int target = getSelectedKeybind();
+                const auto& option = KEYBIND_OPTIONS[(target >= 0 && target < static_cast<int>(std::size(KEYBIND_OPTIONS))) ? target : 0];
+                const auto bindValue = Mod::get()->getSavedValue<int>(fmt::format("myai-keybind-{}", option.key), -1);
+                const auto boundLabel = bindValue < 0 ? std::string("UNBOUND") : fmt::format("KEY CODE {}", bindValue);
+
+                m_pageLabel->setString(uiText("KEYBINDS", "КЛАВИШИ"));
+                addControl(fmt::format("{}: {}", uiText("Target", "Функция"), option.label),
+                    0.f, 105.f, menu_selector(SystemPopup::onCycleKeybindTarget), .54f);
+                addControl(fmt::format("{}: {}", uiText("Current Key", "Текущая клавиша"), boundLabel),
+                    0.f, 58.f, menu_selector(SystemPopup::onCaptureKey), .54f);
+                addControl(uiText("CAPTURE NEXT KEY", "НАЗНАЧИТЬ КЛАВИШУ"),
+                    0.f, 10.f, menu_selector(SystemPopup::onCaptureKey), .60f);
+                addControl(
+                    fmt::format("{}: {}", uiText("Lock Keybinds", "Блокировка биндов"),
+                        Mod::get()->getSavedValue<bool>("lock-keybinds", false) ? "ON" : "OFF"),
+                    0.f, -40.f, menu_selector(SystemPopup::onToggleLockKeybinds), .58f
+                );
+                addControl(uiText("UNBIND SELECTED", "ОТВЯЗАТЬ КЛАВИШУ"),
+                    0.f, -90.f, menu_selector(SystemPopup::onUnbindSelected), .58f);
+                if (m_infoLabel) m_infoLabel->setString(uiText(
+                    "Keyboard bindings are supported. Mouse binding is not added yet.",
+                    "Поддерживаются клавиши клавиатуры. Бинды мыши пока не добавлены."
+                ));
+                break;
+            }
+            case Page::Status: {
+                m_pageLabel->setString(uiText("STATUS", "СТАТУС"));
+                addControl(
+                    fmt::format("{}: {}", uiText("FPS Counter", "Счётчик FPS"),
+                        Mod::get()->getSavedValue<bool>("show-fps-counter", false) ? "ON" : "OFF"),
+                    0.f, 95.f, menu_selector(SystemPopup::onToggleFPS), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("CPS Counter", "Счётчик CPS"),
+                        Mod::get()->getSavedValue<bool>("show-cps-counter", false) ? "ON" : "OFF"),
+                    0.f, 45.f, menu_selector(SystemPopup::onToggleCPS), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Session Time", "Время сессии"),
+                        Mod::get()->getSavedValue<bool>("show-session-time", false) ? "ON" : "OFF"),
+                    0.f, -5.f, menu_selector(SystemPopup::onToggleSessionTime), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Ruleset", "Правила"),
+                        uiText(
+                            Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
+                            Mod::get()->getSavedValue<int>("ruleset", 0) == 2 ? "AREDl" : "General",
+                            Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
+                            Mod::get()->getSavedValue<int>("ruleset", 0) == 2 ? "AREDl" : "Общие"
+                        )),
+                    0.f, -55.f, menu_selector(SystemPopup::onCycleRuleset), .58f
+                );
+                if (m_infoLabel) m_infoLabel->setString(uiText(
+                    "Indicator colors are local heuristics, not an official leaderboard validator.",
+                    "Цвет индикатора — локальная оценка, а не официальная проверка правил."
+                ));
+                break;
+            }
+        }
+
+        if (m_profileNameInput) m_profileNameInput->setVisible(m_page == Page::Profiles);
+        if (m_background) m_background->setColor({getPanelColor().r, getPanelColor().g, getPanelColor().b});
+        if (m_background) m_background->setOpacity(getPanelColor().a);
+        if (m_pageLabel) m_pageLabel->setColor(getAccentColor());
+    }
+
+    void setPage(Page page) {
+        m_page = page;
+        refreshPage();
+    }
+
+    void saveProfileAndRefresh(int slot) {
+        saveProfile(slot);
+    }
+
+    void loadProfileAndRefresh(int slot) {
+        loadProfile(slot);
+    }
+
+public:
+    bool init() {
+        if (!Popup::init(520.f, 540.f)) return false;
+        m_bgSprite->setVisible(false);
+
+        m_background = CCLayerColor::create(getPanelColor(), 520.f, 540.f);
+        if (!m_background) return false;
+        m_mainLayer->addChildAtPosition(m_background, Anchor::Center);
+        m_background->setZOrder(-2);
+
+        this->setTitle(uiText("MyAI Settings", "Настройки MyAI"), getUIFont(), .62f, 19.f);
+        this->setScale(getUIScale());
+
+        m_pageLabel = Label::create("GENERAL", getUIFont());
+        m_pageLabel->setScale(.64f);
+        m_pageLabel->setColor(getAccentColor());
+        m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, {0.f, 145.f});
+
+        m_profileNameInput = TextInput::create(260.f, uiText("Profile name", "Название профиля"), "chatFont.fnt");
+        if (m_profileNameInput) {
+            m_profileNameInput->setCommonFilter(CommonFilter::Text);
+            m_profileNameInput->setMaxCharCount(32);
+            m_profileNameInput->setScale(.72f);
+            m_mainLayer->addChildAtPosition(m_profileNameInput, Anchor::Center, {0.f, 105.f});
+            m_profileNameInput->setVisible(false);
+        }
+
+        m_infoLabel = Label::create("", "chatFont.fnt");
+        if (m_infoLabel) {
+            m_infoLabel->setScale(.40f);
+            m_infoLabel->setMaxWidth(450.f);
+            m_infoLabel->setColor({185, 193, 205});
+            m_mainLayer->addChildAtPosition(m_infoLabel, Anchor::Bottom, {0.f, 13.f});
+        }
+
+        static constexpr const char* PAGE_NAMES[] = {
+            "GENERAL", "INTERFACE", "PROFILES", "KEYBINDS", "STATUS"
+        };
+        for (int i = 0; i < 5; ++i) {
+            auto sprite = ButtonSprite::create(
+                uiText(PAGE_NAMES[i],
+                    i == 0 ? "ОБЩЕЕ" : i == 1 ? "ИНТЕРФЕЙС" : i == 2 ? "ПРОФИЛИ" : i == 3 ? "КЛАВИШИ" : "СТАТУС")
+            );
+            if (!sprite) continue;
+            sprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite, this, menu_selector(SystemPopup::onPage)
+            );
+            if (!button) continue;
+            button->setTag(i);
+            m_buttonMenu->addChildAtPosition(button, Anchor::Center,
+                {-174.f + static_cast<float>(i) * 87.f, 195.f});
+        }
+
+        refreshPage();
+        return true;
+    }
+
+    void onPage(CCObject* sender) {
+        auto node = static_cast<CCNode*>(sender);
+        if (!node) return;
+        const int page = node->getTag();
+        if (page < 0 || page > 4) return;
+        setPage(static_cast<Page>(page));
+    }
+
+    void onCycleLanguage(CCObject*) {
+        const int next = (Mod::get()->getSavedValue<int>("language", 0) + 1) % 2;
+        Mod::get()->setSavedValue<int>("language", next);
+        refreshPage();
+    }
+
+    void onToggleStreamProof(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("stream-proof", false);
+        Mod::get()->setSavedValue<bool>("stream-proof", !value);
+        refreshPage();
+    }
+
+    void onToggleHideMenu(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("hide-menu", false);
+        Mod::get()->setSavedValue<bool>("hide-menu", !value);
+        refreshPage();
+    }
+
+    void onToggleCheatIndicator(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("show-cheat-indicator", false);
+        Mod::get()->setSavedValue<bool>("show-cheat-indicator", !value);
+        refreshPage();
+    }
+
+    void onOpenStatusPage(CCObject*) { setPage(Page::Status); }
+
+    void onCycleTheme(CCObject*) {
+        Mod::get()->setSavedValue<int>("theme", (Mod::get()->getSavedValue<int>("theme", 0) + 1) % 2);
+        refreshPage();
+    }
+
+    void onCycleAccent(CCObject*) {
+        Mod::get()->setSavedValue<int>("accent-color", (Mod::get()->getSavedValue<int>("accent-color", 0) + 1) % 5);
+        refreshPage();
+    }
+
+    void onCycleFont(CCObject*) {
+        Mod::get()->setSavedValue<int>("font-index", (Mod::get()->getSavedValue<int>("font-index", 0) + 1) % 3);
+        refreshPage();
+    }
+
+    void onCycleScale(CCObject*) {
+        Mod::get()->setSavedValue<int>("interface-scale", (Mod::get()->getSavedValue<int>("interface-scale", 2) + 1) % 5);
+        refreshPage();
+    }
+
+    void onCycleOpacity(CCObject*) {
+        Mod::get()->setSavedValue<int>("background-opacity", (Mod::get()->getSavedValue<int>("background-opacity", 2) + 1) % 4);
+        refreshPage();
+    }
+
+    void onCycleAnimation(CCObject*) {
+        Mod::get()->setSavedValue<int>("animation-speed", (Mod::get()->getSavedValue<int>("animation-speed", 1) + 1) % 4);
+        refreshPage();
+    }
+
+    void onToggleTooltips(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("show-tooltips", false);
+        Mod::get()->setSavedValue<bool>("show-tooltips", !value);
+        refreshPage();
+    }
+
+    void onSortWindows(CCObject*) {
+        const auto size = CCDirector::sharedDirector()->getWinSize();
+        this->setPosition({size.width / 2.f, size.height / 2.f});
+        if (m_infoLabel) m_infoLabel->setString(uiText(
+            "Centered the active MyAI window. Only one MyAI settings window is open at a time.",
+            "Активное окно MyAI выровнено по центру. Одновременно открывается одно окно настроек."
+        ));
+    }
+
+    void onSave1(CCObject*) { saveProfileAndRefresh(1); }
+    void onSave2(CCObject*) { saveProfileAndRefresh(2); }
+    void onSave3(CCObject*) { saveProfileAndRefresh(3); }
+    void onLoad1(CCObject*) { loadProfileAndRefresh(1); }
+    void onLoad2(CCObject*) { loadProfileAndRefresh(2); }
+    void onLoad3(CCObject*) { loadProfileAndRefresh(3); }
+
+    void onCycleKeybindTarget(CCObject*) {
+        const int next = (getSelectedKeybind() + 1) % static_cast<int>(std::size(KEYBIND_OPTIONS));
+        Mod::get()->setSavedValue<int>("keybind-target-index", next);
+        refreshPage();
+    }
+
+    void onCaptureKey(CCObject*) {
+        if (Mod::get()->getSavedValue<bool>("lock-keybinds", false)) {
+            if (m_infoLabel) m_infoLabel->setString(uiText(
+                "Unlock keybinds before capturing a new key.",
+                "Сначала разблокируй бинды."
+            ));
+            return;
+        }
+        m_waitingForKey = true;
+        if (m_profileNameInput) m_profileNameInput->detachWithIME();
+        if (m_infoLabel) m_infoLabel->setString(uiText(
+            "Press any keyboard key to bind it. Escape cancels.",
+            "Нажми клавишу для назначения. Escape отменяет."
+        ));
+    }
+
+    void onToggleLockKeybinds(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("lock-keybinds", false);
+        Mod::get()->setSavedValue<bool>("lock-keybinds", !value);
+        refreshPage();
+    }
+
+    void onUnbindSelected(CCObject*) {
+        const auto key = selectedKeybindKey();
+        Mod::get()->setSavedValue<int>(fmt::format("myai-keybind-{}", key), -1);
+        refreshPage();
+    }
+
+    void onToggleFPS(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("show-fps-counter", false);
+        Mod::get()->setSavedValue<bool>("show-fps-counter", !value);
+        refreshPage();
+    }
+
+    void onToggleCPS(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("show-cps-counter", false);
+        Mod::get()->setSavedValue<bool>("show-cps-counter", !value);
+        refreshPage();
+    }
+
+    void onToggleSessionTime(CCObject*) {
+        const bool value = Mod::get()->getSavedValue<bool>("show-session-time", false);
+        Mod::get()->setSavedValue<bool>("show-session-time", !value);
+        refreshPage();
+    }
+
+    void onCycleRuleset(CCObject*) {
+        Mod::get()->setSavedValue<int>("ruleset", (Mod::get()->getSavedValue<int>("ruleset", 0) + 1) % 3);
+        refreshPage();
+    }
+
+    void keyDown(enumKeyCodes key, double timestamp) override {
+        if (m_waitingForKey) {
+            m_waitingForKey = false;
+            if (key == KEY_Escape) {
+                if (m_infoLabel) m_infoLabel->setString(uiText("Key capture cancelled.", "Назначение отменено."));
+            } else {
+                const auto feature = selectedKeybindKey();
+                Mod::get()->setSavedValue<int>(
+                    fmt::format("myai-keybind-{}", feature), static_cast<int>(key)
+                );
+                if (m_infoLabel) m_infoLabel->setString(
+                    fmt::format("{}: key code {}", feature, static_cast<int>(key))
+                );
+                refreshPage();
+            }
+            return;
+        }
+        Popup::keyDown(key, timestamp);
+    }
+
+    static SystemPopup* create() {
+        auto popup = new SystemPopup();
+        if (popup && popup->init()) {
+            popup->autorelease();
+            return popup;
+        }
+        delete popup;
+        return nullptr;
+    }
+};
 
 class FeaturePopup final : public Popup {
 protected:
     Label* m_categoryLabel = nullptr;
     Label* m_featureList = nullptr;
+    TextInput* m_searchInput = nullptr;
+    CCLayerColor* m_panelBackground = nullptr;
+    CCLayerColor* m_sidebarBackground = nullptr;
     CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableShakeToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoRetryToggle = nullptr;
@@ -135,22 +819,42 @@ protected:
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 720.f);
-        m_mainLayer->addChildAtPosition(background, Anchor::Center);
-        background->setZOrder(-2);
+        m_panelBackground = CCLayerColor::create(getPanelColor(), 460.f, 720.f);
+        if (!m_panelBackground) return false;
+        m_mainLayer->addChildAtPosition(m_panelBackground, Anchor::Center);
+        m_panelBackground->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 668.f);
-        m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
-        sidebar->setZOrder(-1);
+        m_sidebarBackground = CCLayerColor::create(getSidebarColor(), 126.f, 668.f);
+        if (!m_sidebarBackground) return false;
+        m_mainLayer->addChildAtPosition(m_sidebarBackground, Anchor::Left, {63.f, -8.f});
+        m_sidebarBackground->setZOrder(-1);
 
-        this->setTitle("MyAI MegaHack", "goldFont.fnt", .62f, 19.f);
+        this->setTitle("MyAI MegaHack", getUIFont(), .62f, 19.f);
+        this->setScale(getUIScale());
 
-        m_categoryLabel = Label::create("PLAYER", "goldFont.fnt");
+        m_categoryLabel = Label::create("PLAYER", getUIFont());
         if (!m_categoryLabel) return false;
         m_categoryLabel->setScale(.52f);
-        m_mainLayer->addChildAtPosition(m_categoryLabel, Anchor::Center, {82.f, 87.f});
+        m_categoryLabel->setColor(getAccentColor());
+        m_mainLayer->addChildAtPosition(m_categoryLabel, Anchor::Center, {82.f, 88.f});
 
-        m_featureList = Label::create("", "chatFont.fnt");
+        m_searchInput = TextInput::create(280.f,
+            uiText("Search all cheats...", "Поиск по всем читам..."), "chatFont.fnt");
+        if (!m_searchInput) return false;
+        m_searchInput->setScale(.68f);
+        m_searchInput->setCommonFilter(CommonFilter::Text);
+        m_searchInput->setMaxCharCount(80);
+        m_searchInput->setCallback([this](std::string const& query) {
+            if (query.empty()) {
+                updateCategory();
+            } else {
+                if (m_categoryLabel) m_categoryLabel->setText(uiText("SEARCH RESULTS", "РЕЗУЛЬТАТЫ ПОИСКА"));
+                if (m_featureList) m_featureList->setText(buildSearchText(query));
+            }
+        });
+        m_mainLayer->addChildAtPosition(m_searchInput, Anchor::Center, {86.f, 137.f});
+
+        m_featureList = Label::create("", getUIFont());
         if (!m_featureList) return false;
         m_featureList->setAlignment(Label::Alignment::Left);
         m_featureList->setMaxWidth(282.f);
@@ -175,6 +879,17 @@ protected:
                 Anchor::Center,
                 {-169.f, 70.f - static_cast<float>(i) * 29.f}
             );
+        }
+
+        auto settingsSprite = ButtonSprite::create(uiText("SETTINGS", "НАСТРОЙКИ"));
+        if (settingsSprite) {
+            settingsSprite->setScale(.62f);
+            auto settingsButton = CCMenuItemSpriteExtra::create(
+                settingsSprite, this, menu_selector(FeaturePopup::onOpenSettings)
+            );
+            if (settingsButton) {
+                m_buttonMenu->addChildAtPosition(settingsButton, Anchor::Center, {-169.f, -154.f});
+            }
         }
 
         updateCategory();
@@ -1238,7 +1953,8 @@ protected:
 
         const std::string category = CATEGORIES[m_selectedCategory];
         if (m_categoryLabel) {
-            m_categoryLabel->setText(category);
+            m_categoryLabel->setText(localizedCategory(category));
+            m_categoryLabel->setColor(getAccentColor());
         }
         if (m_featureList) {
             m_featureList->setText(buildCategoryText(category));
@@ -1718,7 +2434,13 @@ protected:
         updateCategory();
     }
 
+    void onOpenSettings(CCObject*) {
+        auto popup = SystemPopup::create();
+        if (popup) popup->show();
+    }
+
     void onCategory(CCObject* sender) {
+        if (m_searchInput) m_searchInput->setString("");
         auto node = static_cast<CCNode*>(sender);
         if (!node) return;
 
@@ -2063,6 +2785,9 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
+        if (down && isPlayer1 && PlayLayer::get()) {
+            ++g_myaiInputClicks;
+        }
         const bool isJumpButton = button == static_cast<int>(PlayerButton::Jump) && isPlayer1;
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
@@ -2506,6 +3231,13 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
 class $modify(MyAI_PlayLayer, PlayLayer) {
     struct Fields {
+        Label* statusWidget = nullptr;
+        float statusElapsed = 0.f;
+        float statusSessionSeconds = 0.f;
+        float statusFPS = 0.f;
+        float statusCPS = 0.f;
+        int statusFrames = 0;
+        int statusClicks = 0;
         bool autoRetryPending = false;
         bool labelsHiddenByMod = false;
         bool attemptWasVisible = true;
@@ -2522,6 +3254,92 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         bool globalDeathMarkersHiddenByMod = false;
         bool globalDeathMarkersWasVisible = true;
     };
+
+    void keyDown(enumKeyCodes key, double timestamp) {
+        if (key == KEY_F10) {
+            Mod::get()->setSavedValue<bool>("hide-menu", false);
+            Mod::get()->setSavedValue<bool>("stream-proof", false);
+            if (auto popup = FeaturePopup::create()) popup->show();
+            return;
+        }
+
+        if (!Mod::get()->getSavedValue<bool>("lock-keybinds", false)) {
+            for (auto const& option : KEYBIND_OPTIONS) {
+                const auto savedKey = Mod::get()->getSavedValue<int>(
+                    fmt::format("myai-keybind-{}", option.key), -1
+                );
+                if (savedKey == static_cast<int>(key)) {
+                    dispatchKeybind(option);
+                }
+            }
+        }
+
+        PlayLayer::keyDown(key, timestamp);
+    }
+
+    void updateStatusWidget(float dt) {
+        m_fields->statusElapsed += dt;
+        m_fields->statusSessionSeconds += dt;
+        ++m_fields->statusFrames;
+
+        if (m_fields->statusElapsed >= .5f) {
+            m_fields->statusFPS = static_cast<float>(m_fields->statusFrames) / m_fields->statusElapsed;
+            m_fields->statusCPS = static_cast<float>(g_myaiInputClicks) / m_fields->statusElapsed;
+            m_fields->statusFrames = 0;
+            g_myaiInputClicks = 0;
+            m_fields->statusElapsed = 0.f;
+        }
+
+        const bool indicator = Mod::get()->getSavedValue<bool>("show-cheat-indicator", false);
+        const bool showFPS = Mod::get()->getSavedValue<bool>("show-fps-counter", false);
+        const bool showCPS = Mod::get()->getSavedValue<bool>("show-cps-counter", false);
+        const bool showClock = Mod::get()->getSavedValue<bool>("show-session-time", false);
+        const bool visible = (indicator || showFPS || showCPS || showClock) &&
+            !Mod::get()->getSavedValue<bool>("stream-proof", false);
+
+        if (!visible) {
+            if (m_fields->statusWidget) m_fields->statusWidget->setVisible(false);
+            return;
+        }
+
+        if (!m_fields->statusWidget) {
+            m_fields->statusWidget = Label::create("", getUIFont());
+            if (!m_fields->statusWidget) return;
+            m_fields->statusWidget->setScale(.48f);
+            m_fields->statusWidget->setAnchorPoint({0.f, 1.f});
+            this->addChild(m_fields->statusWidget, 10000);
+        }
+
+        std::ostringstream out;
+        bool red = hasGameplayCheatEnabled();
+        bool yellow = !red && hasVisualCheatEnabled();
+
+        if (indicator) {
+            const int ruleset = Mod::get()->getSavedValue<int>("ruleset", 0);
+            const char* rulesetTag = ruleset == 1 ? "PTR" : ruleset == 2 ? "AREDl" : "LOCAL";
+            out << rulesetTag << ": " << (red ? "CHEATS" : yellow ? "VISUAL" : "SAFE");
+        }
+        if (showFPS) {
+            if (out.tellp() > 0) out << "  |  ";
+            out << "FPS " << static_cast<int>(m_fields->statusFPS + .5f);
+        }
+        if (showCPS) {
+            if (out.tellp() > 0) out << "  |  ";
+            out << "CPS " << static_cast<int>(m_fields->statusCPS + .5f);
+        }
+        if (showClock) {
+            if (out.tellp() > 0) out << "  |  ";
+            const int seconds = static_cast<int>(m_fields->statusSessionSeconds);
+            out << "TIME " << (seconds / 60) << ":" << (seconds % 60 < 10 ? "0" : "") << (seconds % 60);
+        }
+
+        m_fields->statusWidget->setString(out.str());
+        m_fields->statusWidget->setColor(red ? ccColor3B{245, 80, 90} :
+            yellow ? ccColor3B{245, 190, 65} : ccColor3B{80, 210, 130});
+        const auto size = CCDirector::sharedDirector()->getWinSize();
+        m_fields->statusWidget->setPosition({12.f, size.height - 12.f});
+        m_fields->statusWidget->setVisible(true);
+    }
 
     void onAutoRetry(float) {
         m_fields->autoRetryPending = false;
@@ -2564,6 +3382,7 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
+        updateStatusWidget(dt);
 
         const bool hideAttempt =
             Mod::get()->getSavedValue<bool>("hide-attempts-progress", false) ||
@@ -2668,6 +3487,24 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
 };
 
 class $modify(MyAI_PauseLayer, PauseLayer) {
+    struct Fields {
+        CCMenuItemSpriteExtra* launcher = nullptr;
+    };
+
+    void updateLauncherVisibility(float) {
+        if (m_fields->launcher) m_fields->launcher->setVisible(!shouldHideMyAILaunchers());
+    }
+
+    void keyDown(enumKeyCodes key, double timestamp) {
+        if (key == KEY_F10 && shouldHideMyAILaunchers()) {
+            Mod::get()->setSavedValue<bool>("hide-menu", false);
+            Mod::get()->setSavedValue<bool>("stream-proof", false);
+            if (auto popup = FeaturePopup::create()) popup->show();
+            return;
+        }
+        PauseLayer::keyDown(key, timestamp);
+    }
+
     void customSetup() {
         PauseLayer::customSetup();
 
@@ -2693,8 +3530,11 @@ class $modify(MyAI_PauseLayer, PauseLayer) {
         );
         if (!button) return;
 
+        button->setID("myai-pause-button"_spr);
         menu->addChild(button);
         this->addChild(menu, 100);
+        m_fields->launcher = button;
+        this->schedule(schedule_selector(MyAI_PauseLayer::updateLauncherVisibility), .25f);
     }
 
     void onOpenMyAI(CCObject*) {
@@ -2708,6 +3548,24 @@ class $modify(MyAI_PauseLayer, PauseLayer) {
 };
 
 class $modify(MyAI_MenuLayer, MenuLayer) {
+    struct Fields {
+        CCMenuItemSpriteExtra* launcher = nullptr;
+    };
+
+    void updateLauncherVisibility(float) {
+        if (m_fields->launcher) m_fields->launcher->setVisible(!shouldHideMyAILaunchers());
+    }
+
+    void keyDown(enumKeyCodes key, double timestamp) {
+        if (key == KEY_F10 && shouldHideMyAILaunchers()) {
+            Mod::get()->setSavedValue<bool>("hide-menu", false);
+            Mod::get()->setSavedValue<bool>("stream-proof", false);
+            if (auto popup = FeaturePopup::create()) popup->show();
+            return;
+        }
+        MenuLayer::keyDown(key, timestamp);
+    }
+
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -2736,6 +3594,8 @@ class $modify(MyAI_MenuLayer, MenuLayer) {
         button->setID("myai-megahack-button"_spr);
         menu->addChild(button);
         menu->updateLayout();
+        m_fields->launcher = button;
+        this->schedule(schedule_selector(MyAI_MenuLayer::updateLauncherVisibility), .25f);
         return true;
     }
 

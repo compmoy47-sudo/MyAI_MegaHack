@@ -13,9 +13,15 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 - GitHub Actions builds on a native Windows runner for the Windows x64 target.
 - The Geometry Dash main menu has a `MyAI` button.
-- The in-game window uses a dark panel and seven categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, MISC, and TRIGGERS. It can be opened from the main menu or the in-level pause screen.
+- The in-game window uses seven cheat categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, MISC, and TRIGGERS. It can be opened from the main menu or the in-level pause screen. The new SETTINGS button opens a separate system panel.
+- **Search** filters the full catalogue by feature name, ID, category or description.
+- **System settings** include English/Russian labels, dark/light theme, accent palette, font selection, menu scale, background opacity, animation-speed preference, inline feature descriptions, Stream Proof, Hide Menu and a local ruleset indicator.
+- **Profiles** save and restore 69 boolean feature toggles plus speed, auto-clicker rate, player scale and opacity across three named slots.
+- **Keybinds** support keyboard bindings for common player/gameplay/BOT actions, including a lock that disables bound hotkeys. F10 restores the launcher when it is hidden. Mouse-button binding is not implemented yet.
+- **Status HUD** can show FPS, CPS, session time and a colored local cheat indicator. The indicator is a local heuristic and does not certify compliance with any leaderboard policy.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
+- **FPS Counter**, **CPS Counter** and **Cheat Indicator** are experimental status widgets. They display live FPS/input rate and a local SAFE/VISUAL/CHEATS heuristic; Stream Proof hides the widgets.
 - **Hide Attempts / Progress**, **Hide Attempt Label** and **Hide Percentage Label** are experimental visual options. Each hides its selected HUD label(s) and restores prior visibility when disabled.
 - **Hide Progress Bar** and **Hide Progress Fill** are experimental visual options. They hide the whole bar or only its fill and restore prior visibility when disabled.
 - **Hide Info Label** and **Hide Death Markers** are experimental visual options. They hide the in-level info label or local/global death markers, restoring prior visibility when disabled.
@@ -63,7 +69,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue contains **100 entries**: **74 experimental implementations** and **26 unavailable entries**. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **102 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 
