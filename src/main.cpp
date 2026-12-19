@@ -3861,6 +3861,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
                 if (object) static_cast<MyAI_GameObject*>(object)->syncForceVisibility();
             }
         }
+        if (auto* ui = UILayer::get(); ui && ui->m_pauseBtn) {
+            const bool hidePause = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
+            if (hidePause) {
+                if (!m_fields->pauseButtonHiddenByMod) {
+                    m_fields->pauseButtonWasVisible = ui->m_pauseBtn->isVisible();
+                    m_fields->pauseButtonHiddenByMod = true;
+                }
+                ui->m_pauseBtn->setVisible(false);
+            } else if (m_fields->pauseButtonHiddenByMod) {
+                ui->m_pauseBtn->setVisible(m_fields->pauseButtonWasVisible);
+                m_fields->pauseButtonHiddenByMod = false;
+            }
+        }
+
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
@@ -4067,20 +4081,6 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
         applyWorldVisibility();
-        if (auto* ui = UILayer::get(); ui && ui->m_pauseBtn) {
-            const bool hidePause = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
-            if (hidePause) {
-                if (!m_fields->pauseButtonHiddenByMod) {
-                    m_fields->pauseButtonWasVisible = ui->m_pauseBtn->isVisible();
-                    m_fields->pauseButtonHiddenByMod = true;
-                }
-                ui->m_pauseBtn->setVisible(false);
-            } else if (m_fields->pauseButtonHiddenByMod) {
-                ui->m_pauseBtn->setVisible(m_fields->pauseButtonWasVisible);
-                m_fields->pauseButtonHiddenByMod = false;
-            }
-        }
-
     }
 
     void updateCameraOffsetX(float offsetX, float duration, int easingType, float easingRate, int uniqueID, int controlID) {
