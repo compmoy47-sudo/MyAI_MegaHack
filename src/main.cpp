@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 
@@ -47,6 +48,7 @@ class FeaturePopup final : public Popup {
 protected:
     Label* m_categoryLabel = nullptr;
     Label* m_featureList = nullptr;
+    CCMenuItemSpriteExtra* m_noDeathEffectToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -111,6 +113,32 @@ protected:
         return true;
     }
 
+    void updateNoDeathEffectToggle() {
+        if (m_noDeathEffectToggle) {
+            m_buttonMenu->removeChild(m_noDeathEffectToggle, true);
+            m_noDeathEffectToggle = nullptr;
+        }
+
+        if (m_selectedCategory != 1) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-death-effect", false);
+        auto sprite = ButtonSprite::create(
+            enabled ? "NO DEATH EFFECT: ON" : "NO DEATH EFFECT: OFF"
+        );
+        if (!sprite) return;
+        sprite->setScale(.56f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(FeaturePopup::onToggleNoDeathEffect)
+        );
+        if (!toggle) return;
+
+        m_noDeathEffectToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= std::size(CATEGORIES)) {
             m_selectedCategory = 0;
@@ -123,6 +151,14 @@ protected:
         if (m_featureList) {
             m_featureList->setText(buildCategoryText(category));
         }
+        updateNoDeathEffectToggle();
+    }
+
+    void onToggleNoDeathEffect(CCObject*) {
+        const bool currentlyEnabled =
+            Mod::get()->getSavedValue<bool>("no-death-effect", false);
+        Mod::get()->setSavedValue<bool>("no-death-effect", !currentlyEnabled);
+        updateCategory();
     }
 
     void onCategory(CCObject* sender) {
@@ -146,6 +182,16 @@ public:
 
         delete popup;
         return nullptr;
+    }
+};
+
+class $modify(MyAI_PlayerObject, PlayerObject) {
+    void playDeathEffect() {
+        if (Mod::get()->getSavedValue<bool>("no-death-effect", false)) {
+            return;
+        }
+
+        PlayerObject::playDeathEffect();
     }
 };
 
