@@ -189,7 +189,7 @@ namespace {
         "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "icon-bypass",
-        "show-best-run", "show-attempt-counter",
+        "show-best-run", "show-attempt-counter", "show-custom-text",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
         "hide-ground", "hide-ground-1", "hide-ground-2", "hide-info-label",
@@ -478,6 +478,7 @@ protected:
     Label* m_pageLabel = nullptr;
     Label* m_infoLabel = nullptr;
     TextInput* m_profileNameInput = nullptr;
+    TextInput* m_customTextInput = nullptr;
     std::vector<CCMenuItemSpriteExtra*> m_dynamicButtons;
     Page m_page = Page::General;
     int m_keybindTarget = 0;
@@ -525,6 +526,10 @@ protected:
             fmt::format("myai-profile-{}-name", slot),
             name.empty() ? fmt::format("Profile {}", slot) : name
         );
+        mod->setSavedValue<std::string>(
+            fmt::format("myai-profile-{}-custom-hud-text", slot),
+            mod->getSavedValue<std::string>("custom-hud-text", "")
+        );
         mod->setSavedValue<bool>(fmt::format("myai-profile-{}-exists", slot), true);
 
         if (m_infoLabel) m_infoLabel->setText(fmt::format("Saved profile slot {}.", slot));
@@ -546,6 +551,10 @@ protected:
             mod->setSavedValue<int>(key, mod->getSavedValue<int>(source, 0));
         }
 
+        mod->setSavedValue<std::string>(
+            "custom-hud-text",
+            mod->getSavedValue<std::string>(fmt::format("myai-profile-{}-custom-hud-text", slot), "")
+        );
         const auto name = mod->getSavedValue<std::string>(
             fmt::format("myai-profile-{}-name", slot), fmt::format("Profile {}", slot)
         );
@@ -556,6 +565,10 @@ protected:
     void refreshPage() {
         clearControls();
         if (m_profileNameInput) m_profileNameInput->setVisible(m_page == Page::Profiles);
+        if (m_customTextInput) {
+            m_customTextInput->setVisible(m_page == Page::Status);
+            m_customTextInput->setString(Mod::get()->getSavedValue<std::string>("custom-hud-text", ""));
+        }
 
         switch (m_page) {
             case Page::General: {
@@ -727,6 +740,11 @@ protected:
                     0.f, -245.f, menu_selector(SystemPopup::onToggleAttemptCounter), .56f
                 );
                 addControl(
+                    fmt::format("{}: {}", uiText("Custom Text HUD", "Пользовательский текст"),
+                        Mod::get()->getSavedValue<bool>("show-custom-text", false) ? "ON" : "OFF"),
+                    0.f, -295.f, menu_selector(SystemPopup::onToggleCustomText), .52f
+                );
+                addControl(
                     fmt::format("{}: {}", uiText("Ruleset", "Правила"),
                         uiText(
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
@@ -734,7 +752,7 @@ protected:
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 2 ? "AREDl" : "Общие"
                         )),
-                    0.f, -295.f, menu_selector(SystemPopup::onCycleRuleset), .58f
+                    0.f, -335.f, menu_selector(SystemPopup::onCycleRuleset), .58f
                 );
                 if (m_infoLabel) m_infoLabel->setString(uiText(
                     "Indicator colors are local heuristics, not an official leaderboard validator.",
@@ -788,6 +806,18 @@ public:
             m_profileNameInput->setScale(.72f);
             m_mainLayer->addChildAtPosition(m_profileNameInput, Anchor::Center, {0.f, 105.f});
             m_profileNameInput->setVisible(false);
+        }
+
+        m_customTextInput = TextInput::create(300.f, uiText("Custom HUD text", "Текст на экране"), "chatFont.fnt");
+        if (m_customTextInput) {
+            m_customTextInput->setCommonFilter(CommonFilter::Text);
+            m_customTextInput->setMaxCharCount(48);
+            m_customTextInput->setScale(.68f);
+            m_customTextInput->setCallback([](std::string const& value) {
+                Mod::get()->setSavedValue<std::string>("custom-hud-text", value);
+            });
+            m_mainLayer->addChildAtPosition(m_customTextInput, Anchor::Center, {0.f, 135.f});
+            m_customTextInput->setVisible(false);
         }
 
         m_infoLabel = Label::create("", "chatFont.fnt");
@@ -980,6 +1010,12 @@ public:
     void onToggleSessionTime(CCObject*) {
         const bool value = Mod::get()->getSavedValue<bool>("show-session-time", false);
         Mod::get()->setSavedValue<bool>("show-session-time", !value);
+        refreshPage();
+    }
+
+    void onToggleCustomText(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-custom-text", false);
+        Mod::get()->setSavedValue<bool>("show-custom-text", !enabled);
         refreshPage();
     }
 
@@ -4193,8 +4229,9 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool showLevelInfo = Mod::get()->getSavedValue<bool>("show-level-info", false);
         const bool showBestRun = Mod::get()->getSavedValue<bool>("show-best-run", false);
         const bool showAttemptCounter = Mod::get()->getSavedValue<bool>("show-attempt-counter", false);
+        const bool showCustomText = Mod::get()->getSavedValue<bool>("show-custom-text", false);
         const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths ||
-            showLevelInfo || showBestRun || showAttemptCounter) &&
+            showLevelInfo || showBestRun || showAttemptCounter || showCustomText) &&
             !shouldHideMyAILaunchers();
 
         if (!visible) {
@@ -4259,6 +4296,14 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         if (showAttemptCounter && m_attemptLabel && m_attemptLabel->getString()) {
             if (hasText) out << "  |  ";
             out << m_attemptLabel->getString();
+            hasText = true;
+        }
+        if (showCustomText) {
+            const auto customText = Mod::get()->getSavedValue<std::string>("custom-hud-text", "");
+            if (!customText.empty()) {
+                if (hasText) out << "  |  ";
+                out << customText;
+            }
         }
 
         m_fields->statusWidget->setMaxWidth(780.f);
