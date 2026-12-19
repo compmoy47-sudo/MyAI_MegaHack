@@ -31,6 +31,8 @@ namespace myai {
         add("player.no-rotation", "PLAYER", "No Player Rotation", "Keep the player sprite at zero rotation.", ModuleState::Experimental);
         add("player.no-gravity-flip", "PLAYER", "No Gravity Flip", "Block gravity flip triggers.", ModuleState::Experimental);
         add("player.no-time-warp", "PLAYER", "No Time Warp", "Neutralize time-warp portal multipliers.", ModuleState::Experimental);
+        add("player.no-teleport", "PLAYER", "No Teleport", "Block teleport portal movement.", ModuleState::Experimental);
+        add("player.no-gameplay-rotation", "PLAYER", "No Gameplay Rotation", "Block gameplay rotation triggers.", ModuleState::Experimental);
         add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.", ModuleState::Experimental);
 
         // GAMEPLAY
@@ -59,6 +61,7 @@ namespace myai {
         add("visuals.hide-attempts", "VISUALS", "Hide Attempts / Progress", "Hide attempt and progress labels.", ModuleState::Experimental);
         add("visuals.hide-progress-bar", "VISUALS", "Hide Progress Bar", "Hide the level progress bar.", ModuleState::Experimental);
         add("visuals.hide-info-label", "VISUALS", "Hide Info Label", "Hide the in-level info label.", ModuleState::Experimental);
+        add("visuals.no-camera-zoom", "VISUALS", "No Camera Zoom", "Block camera zoom triggers.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
         add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");

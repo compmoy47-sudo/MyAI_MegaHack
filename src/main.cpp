@@ -66,6 +66,9 @@ protected:
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noTeleportToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
@@ -83,18 +86,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 480.f)) {
+        if (!Popup::init(460.f, 520.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 480.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 520.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 428.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 468.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -367,6 +370,10 @@ protected:
             m_buttonMenu->removeChild(m_hideInfoLabelToggle, true);
             m_hideInfoLabelToggle = nullptr;
         }
+        if (m_noCameraZoomToggle) {
+            m_buttonMenu->removeChild(m_noCameraZoomToggle, true);
+            m_noCameraZoomToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -459,6 +466,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -190.f});
             }
         }
+
+        const bool hideZoom = Mod::get()->getSavedValue<bool>("no-camera-zoom", false);
+        auto zoomSprite = ButtonSprite::create(hideZoom ? "CAMERA ZOOM: OFF" : "CAMERA ZOOM: ON");
+        if (zoomSprite) {
+            zoomSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                zoomSprite, this, menu_selector(FeaturePopup::onToggleNoCameraZoom)
+            );
+            if (button) {
+                m_noCameraZoomToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -220.f});
+            }
+        }
     }
 
     int getSpeedLevel() {
@@ -507,6 +527,14 @@ protected:
         if (m_noTimeWarpToggle) {
             m_buttonMenu->removeChild(m_noTimeWarpToggle, true);
             m_noTimeWarpToggle = nullptr;
+        }
+        if (m_noTeleportToggle) {
+            m_buttonMenu->removeChild(m_noTeleportToggle, true);
+            m_noTeleportToggle = nullptr;
+        }
+        if (m_noGameplayRotationToggle) {
+            m_buttonMenu->removeChild(m_noGameplayRotationToggle, true);
+            m_noGameplayRotationToggle = nullptr;
         }
 
         if (m_selectedCategory != 0) return;
@@ -605,6 +633,32 @@ protected:
             if (button) {
                 m_noTimeWarpToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -180.f});
+            }
+        }
+
+        const bool noTeleport = Mod::get()->getSavedValue<bool>("no-teleport", false);
+        auto teleportSprite = ButtonSprite::create(noTeleport ? "TELEPORT: OFF" : "TELEPORT: ON");
+        if (teleportSprite) {
+            teleportSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                teleportSprite, this, menu_selector(FeaturePopup::onToggleNoTeleport)
+            );
+            if (button) {
+                m_noTeleportToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -224.f});
+            }
+        }
+
+        const bool noGameplayRotation = Mod::get()->getSavedValue<bool>("no-gameplay-rotation", false);
+        auto rotationSprite = ButtonSprite::create(noGameplayRotation ? "ROTATE: OFF" : "ROTATE: ON");
+        if (rotationSprite) {
+            rotationSprite->setScale(.5f);
+            auto button = CCMenuItemSpriteExtra::create(
+                rotationSprite, this, menu_selector(FeaturePopup::onToggleNoGameplayRotation)
+            );
+            if (button) {
+                m_noGameplayRotationToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -224.f});
             }
         }
     }
@@ -832,6 +886,24 @@ protected:
     void onToggleNoGravity(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-gravity-flip", false);
         Mod::get()->setSavedValue<bool>("no-gravity-flip", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoTeleport(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-teleport", false);
+        Mod::get()->setSavedValue<bool>("no-teleport", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGameplayRotation(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-gameplay-rotation", false);
+        Mod::get()->setSavedValue<bool>("no-gameplay-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoCameraZoom(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-zoom", false);
+        Mod::get()->setSavedValue<bool>("no-camera-zoom", !enabled);
         updateCategory();
     }
 
@@ -1172,6 +1244,30 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+    }
+
+    void teleportPlayer(TeleportPortalObject* object, PlayerObject* player) {
+        if (Mod::get()->getSavedValue<bool>("no-teleport", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::teleportPlayer(object, player);
+    }
+
+    void rotateGameplay(RotateGameplayGameObject* object) {
+        if (Mod::get()->getSavedValue<bool>("no-gameplay-rotation", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::rotateGameplay(object);
+    }
+
+    void updateZoom(float zoom, float duration, int easing, float rate, int uniqueID, int controlID) {
+        if (Mod::get()->getSavedValue<bool>("no-camera-zoom", false)) {
+            return;
+        }
+
+        GJBaseGameLayer::updateZoom(zoom, duration, easing, rate, uniqueID, controlID);
     }
 
     void toggleDualMode(GameObject* object, bool dual, PlayerObject* player, bool noEffects) {
