@@ -36,7 +36,7 @@ namespace myai {
         add("gameplay.hitboxes", "GAMEPLAY", "Show Hitboxes", "Visualize collision bounds.");
         add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
         add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.");
-        add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Available);
+        add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Experimental);
         add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.");
 
         // CREATOR

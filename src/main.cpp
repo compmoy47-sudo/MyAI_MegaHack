@@ -4,6 +4,7 @@
 #include <Geode/ui/Label.hpp>
 #include <Geode/ui/Popup.hpp>
 
+#include <cstddef>
 #include <sstream>
 #include <string>
 
@@ -15,6 +16,7 @@ namespace {
     static constexpr const char* CATEGORIES[] = {
         "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC"
     };
+    static constexpr size_t CATEGORY_COUNT = sizeof(CATEGORIES) / sizeof(CATEGORIES[0]);
 
     std::string buildCategoryText(const std::string& category) {
         auto const& modules = myai::ModuleRegistry::get().modules();
@@ -60,10 +62,12 @@ protected:
         m_bgSprite->setVisible(false);
 
         auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 300.f);
-        m_mainLayer->addChildAtPosition(background, Anchor::Center, {}, -2);
+        m_mainLayer->addChildAtPosition(background, Anchor::Center);
+        background->setZOrder(-2);
 
         auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 248.f);
-        m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f}, -1);
+        m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
+        sidebar->setZOrder(-1);
 
         this->setTitle("MyAI MegaHack", "goldFont.fnt", .62f, 19.f);
 
@@ -80,7 +84,7 @@ protected:
         m_mainLayer->addChildAtPosition(m_featureList, Anchor::Center, {86.f, -13.f});
 
         auto footer = Label::create(
-            "Only implemented and tested features will be enabled.",
+            "Experimental options are not yet verified in-game.",
             "chatFont.fnt"
         );
         if (footer) {
@@ -89,7 +93,7 @@ protected:
             m_mainLayer->addChildAtPosition(footer, Anchor::Bottom, {0.f, 12.f});
         }
 
-        for (size_t i = 0; i < std::size(CATEGORIES); ++i) {
+        for (size_t i = 0; i < CATEGORY_COUNT; ++i) {
             auto sprite = ButtonSprite::create(CATEGORIES[i]);
             if (!sprite) continue;
             sprite->setScale(.68f);
