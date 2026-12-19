@@ -13,12 +13,12 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 - GitHub Actions builds on a native Windows runner for the Windows x64 target.
 - The Geometry Dash main menu has a `MyAI` button.
-- The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC.
+- The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC. It can be opened from the main menu or the in-level pause screen.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
 - **Hide Attempts / Progress** is an experimental visual option. Its saved toggle hides the attempt and percentage labels after each PlayLayer update; it does not change level progress or completion.
 - **Noclip** is an experimental player option. It skips the `PlayLayer::destroyPlayer` death path while enabled, except when there is no player object or the level-end animation has begun.
-- **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus.
+- **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 
 The five experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.

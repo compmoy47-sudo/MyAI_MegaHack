@@ -355,7 +355,8 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         int speedLevel = Mod::get()->getSavedValue<int>("speed-level", 0);
         if (speedLevel < 0 || speedLevel > 4) speedLevel = 0;
 
-        const bool isActivePlayLayer = PlayLayer::get() == this;
+        const bool isActivePlayLayer = PlayLayer::get() &&
+            static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
     }
