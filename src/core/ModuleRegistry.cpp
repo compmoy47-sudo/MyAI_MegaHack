@@ -13,8 +13,9 @@ namespace myai {
         // Catalogue entries are not executable toggles. A feature is promoted
         // only after its implementation and target-build validation are complete.
         const auto add = [this](const char* id, const char* category,
-                                const char* name, const char* description) {
-            m_modules.push_back({id, category, name, description, ModuleState::Unavailable});
+                                const char* name, const char* description,
+                                ModuleState state = ModuleState::Unavailable) {
+            m_modules.push_back({id, category, name, description, state});
         };
 
         // PLAYER
@@ -35,7 +36,7 @@ namespace myai {
         add("gameplay.hitboxes", "GAMEPLAY", "Show Hitboxes", "Visualize collision bounds.");
         add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
         add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.");
-        add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the death effect.");
+        add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Available);
         add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.");
 
         // CREATOR
