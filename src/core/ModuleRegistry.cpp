@@ -133,6 +133,7 @@ namespace myai {
         add("misc.unlock-all", "MISC", "Unlock All", "Unlock supported local progression content.");
         add("misc.icons-colors", "MISC", "Unlock Icons / Colors", "Unlock supported icon and color options.", ModuleState::Experimental);
         add("misc.hide-pause-menu", "MISC", "Hide Pause Menu", "Hide the standard pause menu.");
+        add("misc.hide-pause-button", "MISC", "Hide Pause Button", "Hide the on-screen pause button while keeping Escape available.", ModuleState::Experimental);
         add("misc.custom-pause-menu", "MISC", "Custom Pause Menu", "Replace the pause menu presentation.");
         add("misc.quick-restart", "MISC", "Quick Restart", "Restart the current attempt.", ModuleState::Experimental);
         add("misc.uncomplete-level", "MISC", "Uncomplete Level", "Reset the local completion record for the current level.", ModuleState::Experimental);

@@ -88,7 +88,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **120 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **121 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 

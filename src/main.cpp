@@ -2,6 +2,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/UILayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GameObject.hpp>
@@ -226,6 +227,7 @@ namespace {
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
+        "hide-pause-button",
         "no-shaders", "no-player-glow", "no-particles", "no-glow",
         "no-wave-trail", "no-wave-pulse", "solid-wave-trail", "force-visibility",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
@@ -1167,6 +1169,7 @@ protected:
     CCMenuItemSpriteExtra* m_macroPlayButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
     CCMenuItemSpriteExtra* m_quickRestartButton = nullptr;
+    CCMenuItemSpriteExtra* m_hidePauseButtonToggle = nullptr;
     CCMenuItemSpriteExtra* m_uncompleteLevelButton = nullptr;
     CCMenuItemSpriteExtra* m_hideBackgroundToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideGroundToggle = nullptr;
@@ -2430,6 +2433,27 @@ protected:
         m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -336.f});
     }
 
+    void updateHidePauseButtonToggle() {
+        if (m_hidePauseButtonToggle) {
+            m_buttonMenu->removeChild(m_hidePauseButtonToggle, true);
+            m_hidePauseButtonToggle = nullptr;
+        }
+        if (m_selectedCategory != 5) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
+        auto sprite = ButtonSprite::create(enabled ? "PAUSE BUTTON: HIDDEN" : "PAUSE BUTTON: VISIBLE");
+        if (!sprite) return;
+        sprite->setScale(.48f);
+
+        auto toggle = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(FeaturePopup::onToggleHidePauseButton)
+        );
+        if (!toggle) return;
+
+        m_hidePauseButtonToggle = toggle;
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -155.f});
+    }
+
     void updateQuickRestartButton() {
         if (m_quickRestartButton) {
             m_buttonMenu->removeChild(m_quickRestartButton, true);
@@ -2725,6 +2749,7 @@ protected:
         updateHoldJumpToggle();
         updateQuickRestartButton();
         updateUncompleteLevelButton();
+        updateHidePauseButtonToggle();
         updateWorldVisibilityToggles();
         updateIconBypassToggle();
     }
@@ -2825,6 +2850,12 @@ protected:
             log::info("MyAI MegaHack: current level completion record was reset locally.");
             updateCategory();
         }
+    }
+
+    void onToggleHidePauseButton(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
+        Mod::get()->setSavedValue<bool>("hide-pause-button", !enabled);
+        updateCategory();
     }
 
     void onQuickRestart(CCObject*) {
@@ -3390,6 +3421,8 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         float originalWavePulseSize = 0.f;
         bool originalWaveSolid = false;
         bool waveTrailSettingsCaptured = false;
+        bool pauseButtonHiddenByMod = false;
+        bool pauseButtonWasVisible = true;
     };
 
     void setVisible(bool visible) {
@@ -4034,6 +4067,20 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
         applyWorldVisibility();
+        if (auto* ui = UILayer::get(); ui && ui->m_pauseBtn) {
+            const bool hidePause = Mod::get()->getSavedValue<bool>("hide-pause-button", false);
+            if (hidePause) {
+                if (!m_fields->pauseButtonHiddenByMod) {
+                    m_fields->pauseButtonWasVisible = ui->m_pauseBtn->isVisible();
+                    m_fields->pauseButtonHiddenByMod = true;
+                }
+                ui->m_pauseBtn->setVisible(false);
+            } else if (m_fields->pauseButtonHiddenByMod) {
+                ui->m_pauseBtn->setVisible(m_fields->pauseButtonWasVisible);
+                m_fields->pauseButtonHiddenByMod = false;
+            }
+        }
+
     }
 
     void updateCameraOffsetX(float offsetX, float duration, int easingType, float easingRate, int uniqueID, int controlID) {
