@@ -1,0 +1,16 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "myai.megahack",
+  "name": "MyAI MegaHack",
+  "version": "1.0.0",
+  "developer": "compmoy47-sudo",
+  "description": "A modular Geometry Dash gameplay toolkit. Features are enabled only after implementation and compatibility checks.",
+  "repository": "https://github.com/compmoy47-sudo/MyAI_MegaHack",
+  "tags": ["gameplay", "utility"],
+  "links": {
+    "source": "https://github.com/compmoy47-sudo/MyAI_MegaHack"
+  }
+}
