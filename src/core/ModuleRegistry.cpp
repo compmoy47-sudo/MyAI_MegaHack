@@ -69,7 +69,7 @@ namespace myai {
         add("visuals.disable-player-fx", "VISUALS", "Disable Player FX", "Suppress player spawn, bump, burst and flash effects.", ModuleState::Experimental);
 
         // BOT
-        add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.");
+        add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.", ModuleState::Experimental);
         add("bot.input-recorder", "BOT", "Input Recorder", "Record timestamped player input.");
         add("bot.input-playback", "BOT", "Input Playback", "Replay a recorded input stream.");
         add("bot.frame-step", "BOT", "Frame-by-frame", "Advance gameplay one frame at a time.");

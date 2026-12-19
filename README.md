@@ -35,11 +35,12 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Reverse** is an experimental gameplay option. It blocks reverse-direction trigger calls while enabled.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.
 - **No Dual Mode** is an experimental gameplay option. It blocks dual-mode activation while allowing the game to turn dual mode off.
+- **Auto Clicker** is an experimental BOT option. It sends jump-button down/up events at selectable 5, 10, 15, 20 or 30 CPS and releases the button on death, pause, freeze or disable.
 - **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The twenty-three experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The twenty-four experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

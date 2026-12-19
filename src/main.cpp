@@ -66,6 +66,8 @@ protected:
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
+    CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
+    CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -603,6 +605,56 @@ protected:
         m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -150.f});
     }
 
+    int getAutoClickerRateIndex() {
+        int value = Mod::get()->getSavedValue<int>("auto-clicker-rate", 1);
+        if (value < 0 || value > 4) value = 1;
+        return value;
+    }
+
+    int getAutoClickerRate() {
+        static constexpr int rates[] = {5, 10, 15, 20, 30};
+        return rates[getAutoClickerRateIndex()];
+    }
+
+    void updateAutoClickerControls() {
+        if (m_autoClickerToggle) {
+            m_buttonMenu->removeChild(m_autoClickerToggle, true);
+            m_autoClickerToggle = nullptr;
+        }
+        if (m_autoClickerRateButton) {
+            m_buttonMenu->removeChild(m_autoClickerRateButton, true);
+            m_autoClickerRateButton = nullptr;
+        }
+        if (m_selectedCategory != 4) return;
+
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-clicker", false);
+        auto toggleSprite = ButtonSprite::create(enabled ? "AUTO CLICKER: ON" : "AUTO CLICKER: OFF");
+        if (toggleSprite) {
+            toggleSprite->setScale(.56f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                toggleSprite, this, menu_selector(FeaturePopup::onToggleAutoClicker)
+            );
+            if (toggle) {
+                m_autoClickerToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -90.f});
+            }
+        }
+
+        auto rateSprite = ButtonSprite::create(
+            fmt::format("CLICK RATE: {} CPS", getAutoClickerRate()).c_str()
+        );
+        if (rateSprite) {
+            rateSprite->setScale(.56f);
+            auto rateButton = CCMenuItemSpriteExtra::create(
+                rateSprite, this, menu_selector(FeaturePopup::onCycleAutoClickerRate)
+            );
+            if (rateButton) {
+                m_autoClickerRateButton = rateButton;
+                m_buttonMenu->addChildAtPosition(rateButton, Anchor::Center, {86.f, -122.f});
+            }
+        }
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -626,6 +678,19 @@ protected:
         updatePlayerToggles();
         updateHideAttemptsToggle();
         updateVisualToggles();
+        updateAutoClickerControls();
+    }
+
+    void onToggleAutoClicker(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-clicker", false);
+        Mod::get()->setSavedValue<bool>("auto-clicker", !enabled);
+        updateCategory();
+    }
+
+    void onCycleAutoClickerRate(CCObject*) {
+        const int nextIndex = (getAutoClickerRateIndex() + 1) % 5;
+        Mod::get()->setSavedValue<int>("auto-clicker-rate", nextIndex);
+        updateCategory();
     }
 
     void onToggleDisableShake(CCObject*) {
@@ -910,6 +975,11 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
 };
 
 class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
+    struct Fields {
+        float autoClickerTimer = 0.f;
+        bool autoClickerHeld = false;
+    };
+
     void update(float dt) {
         static constexpr float SPEED_FACTORS[] = {
             1.0f, 1.25f, 1.5f, 2.0f, 3.0f
@@ -920,11 +990,39 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const bool isActivePlayLayer = PlayLayer::get() &&
             static_cast<GJBaseGameLayer*>(PlayLayer::get()) == this;
+        const bool frozen = isActivePlayLayer &&
+            Mod::get()->getSavedValue<bool>("freeze-player", false);
+        const bool clickerEnabled = isActivePlayLayer && !frozen &&
+            Mod::get()->getSavedValue<bool>("auto-clicker", false) &&
+            m_player1 && !m_player1->m_isDead && !m_isPaused;
 
-        if (isActivePlayLayer &&
-            Mod::get()->getSavedValue<bool>("freeze-player", false)) {
-            return;
+        if (clickerEnabled) {
+            const float interval = 1.f / static_cast<float>(
+                [] {
+                    const int index = Mod::get()->getSavedValue<int>("auto-clicker-rate", 1);
+                    static constexpr int rates[] = {5, 10, 15, 20, 30};
+                    return rates[(index >= 0 && index < 5) ? index : 1];
+                }()
+            );
+
+            m_fields->autoClickerTimer += dt;
+            if (!m_fields->autoClickerHeld && m_fields->autoClickerTimer >= interval * .5f) {
+                GJBaseGameLayer::handleButton(true, 1, true);
+                m_fields->autoClickerHeld = true;
+            } else if (m_fields->autoClickerHeld && m_fields->autoClickerTimer >= interval) {
+                GJBaseGameLayer::handleButton(false, 1, true);
+                m_fields->autoClickerHeld = false;
+                m_fields->autoClickerTimer = 0.f;
+            }
+        } else {
+            if (m_fields->autoClickerHeld) {
+                GJBaseGameLayer::handleButton(false, 1, true);
+                m_fields->autoClickerHeld = false;
+            }
+            m_fields->autoClickerTimer = 0.f;
         }
+
+        if (frozen) return;
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
