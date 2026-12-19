@@ -86,6 +86,10 @@ protected:
     CCMenuItemSpriteExtra* m_showHitboxTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideObjectsToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noColorTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noPlayerControlTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noMoveTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noRotateTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSfxToggle = nullptr;
@@ -988,6 +992,22 @@ protected:
             m_buttonMenu->removeChild(m_hideObjectsToggle, true);
             m_hideObjectsToggle = nullptr;
         }
+        if (m_noColorTriggersToggle) {
+            m_buttonMenu->removeChild(m_noColorTriggersToggle, true);
+            m_noColorTriggersToggle = nullptr;
+        }
+        if (m_noPlayerControlTriggersToggle) {
+            m_buttonMenu->removeChild(m_noPlayerControlTriggersToggle, true);
+            m_noPlayerControlTriggersToggle = nullptr;
+        }
+        if (m_noMoveTriggersToggle) {
+            m_buttonMenu->removeChild(m_noMoveTriggersToggle, true);
+            m_noMoveTriggersToggle = nullptr;
+        }
+        if (m_noRotateTriggersToggle) {
+            m_buttonMenu->removeChild(m_noRotateTriggersToggle, true);
+            m_noRotateTriggersToggle = nullptr;
+        }
         if (m_selectedCategory != 5) return;
 
         auto sprite = ButtonSprite::create("QUICK RESTART");
@@ -1094,6 +1114,24 @@ protected:
                 m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -254.f});
             }
         }
+
+        auto addTriggerToggle = [this](
+            CCMenuItemSpriteExtra*& node, const char* key, const char* label,
+            SEL_MenuHandler handler, float x, float y
+        ) {
+            const bool enabled = Mod::get()->getSavedValue<bool>(key, false);
+            auto sprite = ButtonSprite::create(
+                fmt::format("{}: {}", label, enabled ? "OFF" : "ON").c_str()
+            );
+            if (!sprite) return;
+            sprite->setScale(.46f);
+            node = CCMenuItemSpriteExtra::create(sprite, this, handler);
+            if (node) m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
+        };
+        addTriggerToggle(m_noColorTriggersToggle, "no-color-triggers", "NO COLOR", menu_selector(FeaturePopup::onToggleNoColorTriggers), 25.f, -280.f);
+        addTriggerToggle(m_noPlayerControlTriggersToggle, "no-player-control-triggers", "NO PLAYER CONTROL", menu_selector(FeaturePopup::onToggleNoPlayerControlTriggers), 145.f, -280.f);
+        addTriggerToggle(m_noMoveTriggersToggle, "no-move-triggers", "NO MOVE", menu_selector(FeaturePopup::onToggleNoMoveTriggers), 25.f, -308.f);
+        addTriggerToggle(m_noRotateTriggersToggle, "no-rotate-triggers", "NO ROTATE", menu_selector(FeaturePopup::onToggleNoRotateTriggers), 145.f, -308.f);
     }
 
     void updateCategory() {
@@ -1132,6 +1170,30 @@ protected:
     void onToggleHoldJump(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
         Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoColorTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-color-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-color-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoPlayerControlTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-player-control-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-player-control-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoMoveTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-move-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-move-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoRotateTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-rotate-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-rotate-triggers", !enabled);
         updateCategory();
     }
 
@@ -1958,6 +2020,43 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
     bool isActiveGameplayLayer() {
         auto* play = PlayLayer::get();
         return play && static_cast<GJBaseGameLayer*>(play) == this;
+    }
+
+    void updateColor(
+        ccColor3B& color, float fadeTime, int colorID, bool blending, float opacity,
+        ccHSVValue& copyHSV, int colorIDToCopy, bool copyOpacity,
+        EffectGameObject* callerObject, int unk1, int unk2
+    ) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-color-triggers", false)) return;
+        GJBaseGameLayer::updateColor(
+            color, fadeTime, colorID, blending, opacity, copyHSV,
+            colorIDToCopy, copyOpacity, callerObject, unk1, unk2
+        );
+    }
+
+    void activatePlayerControlTrigger(PlayerControlGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-player-control-triggers", false)) return;
+        GJBaseGameLayer::activatePlayerControlTrigger(object);
+    }
+
+    void triggerMoveCommand(EffectGameObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-move-triggers", false)) return;
+        GJBaseGameLayer::triggerMoveCommand(object);
+    }
+
+    void triggerRotateCommand(EnhancedTriggerObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-rotate-triggers", false)) return;
+        GJBaseGameLayer::triggerRotateCommand(object);
+    }
+
+    void triggerDynamicRotateCommand(EnhancedTriggerObject* object) {
+        if (isActiveGameplayLayer() &&
+            Mod::get()->getSavedValue<bool>("no-rotate-triggers", false)) return;
+        GJBaseGameLayer::triggerDynamicRotateCommand(object);
     }
 
     void activatedAudioTrigger(SFXTriggerGameObject* object) {

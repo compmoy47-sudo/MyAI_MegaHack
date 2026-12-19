@@ -102,6 +102,10 @@ namespace myai {
         add("misc.show-hitbox-trail", "MISC", "Show Hitbox Trail", "Enable the built-in hitbox trail rendering.", ModuleState::Experimental);
         add("misc.disable-triggers", "MISC", "Disable Triggers", "Block trigger activation caused by player contact.", ModuleState::Experimental);
         add("misc.hide-level-objects", "MISC", "Hide Level Objects", "Hide object and shader object layers while preserving their prior visibility.", ModuleState::Experimental);
+        add("misc.no-color-triggers", "MISC", "No Color Triggers", "Block gameplay color trigger updates.", ModuleState::Experimental);
+        add("misc.no-player-control-triggers", "MISC", "No Player Control Triggers", "Block player-control trigger commands.", ModuleState::Experimental);
+        add("misc.no-move-triggers", "MISC", "No Move Triggers", "Block move trigger commands.", ModuleState::Experimental);
+        add("misc.no-rotate-triggers", "MISC", "No Rotate Triggers", "Block rotate and dynamic-rotate trigger commands.", ModuleState::Experimental);
         add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 

@@ -57,11 +57,12 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
 - **Disable Triggers** is an experimental gameplay option in MISC. It blocks trigger activation caused by player contact and can make levels unplayable; it is off by default.
 - **Hide Level Objects** is an experimental MISC visual option. It hides the regular and shader object layers while preserving and restoring their prior visibility.
+- **No Color Triggers**, **No Player Control Triggers**, **No Move Triggers** and **No Rotate Triggers** are experimental MISC trigger filters. They block their corresponding handlers only in the active PlayLayer and can change level behavior significantly.
 - **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The forty-eight experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The fifty-two experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 
