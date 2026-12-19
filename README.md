@@ -13,7 +13,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 - GitHub Actions builds on a native Windows runner for the Windows x64 target.
 - The Geometry Dash main menu has a `MyAI` button.
-- The in-game window uses a dark panel and six categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, and MISC. It can be opened from the main menu or the in-level pause screen.
+- The in-game window uses a dark panel and seven categories: PLAYER, GAMEPLAY, CREATOR, VISUALS, BOT, MISC, and TRIGGERS. It can be opened from the main menu or the in-level pause screen.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
 - **Hide Attempts / Progress**, **Hide Attempt Label** and **Hide Percentage Label** are experimental visual options. Each hides its selected HUD label(s) and restores prior visibility when disabled.
@@ -27,7 +27,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
 - **Disable Spider Dash FX** is an experimental visual option. It suppresses the spider dash visual effect without changing the dash movement.
-- **Disable Player FX** is an experimental visual option. It suppresses selected player spawn, bump, burst and flash effects without changing teleportation or movement.
+- **Disable Player FX** is an experimental visual option. It suppresses player spawn and bump effects without changing teleportation or movement.
 - **Noclip** is an experimental player option. It skips the `PlayLayer::destroyPlayer` death path while enabled, except when there is no player object or the level-end animation has begun.
 - **Freeze Player** is an experimental player option. It pauses the active PlayLayer simulation; it can be switched off through the pause menu.
 - **No Player Rotation** is an experimental player option. It forces the player's sprite rotation to zero while enabled.
@@ -61,7 +61,9 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The fifty-two experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+## Feature count and verification
+
+The catalogue contains **100 entries**: **74 experimental implementations** and **26 unavailable entries**. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 
@@ -96,7 +98,7 @@ Install the resulting `.geode` file through Geode's mod installation UI. Do not 
 
 ## Trigger filters
 
-The TRIGGERS category contains optional filters for SFX, song, item, object rotation, color, player-control, move, rotate, timer, event-link, keyframe, group, spawn-group, spawn-object and checkpoint handlers. These filters can disable required level mechanics and are off by default.
+The TRIGGERS category contains optional filters for SFX, song, item, object rotation, color, player-control, move, rotate, timer, event-link, keyframe, group, spawn-group, spawn-object, checkpoint, particle, gradient, shader, transform, area-effect, advanced-follow, audio-visualizer and background-art-follow handlers. These filters can disable required level mechanics and are off by default.
 
 ## Compatibility and status
 
