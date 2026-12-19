@@ -36,6 +36,7 @@ namespace {
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
         "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
+        "show-best-run", "show-attempt-counter",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
         "hide-ground", "hide-ground-1", "hide-ground-2", "hide-info-label",
@@ -505,6 +506,16 @@ protected:
                     0.f, -105.f, menu_selector(SystemPopup::onToggleLevelInfo), .58f
                 );
                 addControl(
+                    fmt::format("{}: {}", uiText("Best Run", "Лучший забег"),
+                        Mod::get()->getSavedValue<bool>("show-best-run", false) ? "ON" : "OFF"),
+                    0.f, -195.f, menu_selector(SystemPopup::onToggleBestRun), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Attempt Counter", "Счётчик попыток"),
+                        Mod::get()->getSavedValue<bool>("show-attempt-counter", false) ? "ON" : "OFF"),
+                    0.f, -245.f, menu_selector(SystemPopup::onToggleAttemptCounter), .56f
+                );
+                addControl(
                     fmt::format("{}: {}", uiText("Ruleset", "Правила"),
                         uiText(
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
@@ -512,7 +523,7 @@ protected:
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 2 ? "AREDl" : "Общие"
                         )),
-                    0.f, -155.f, menu_selector(SystemPopup::onCycleRuleset), .58f
+                    0.f, -295.f, menu_selector(SystemPopup::onCycleRuleset), .58f
                 );
                 if (m_infoLabel) m_infoLabel->setString(uiText(
                     "Indicator colors are local heuristics, not an official leaderboard validator.",
@@ -543,10 +554,10 @@ protected:
 
 public:
     bool init() override {
-        if (!Popup::init(520.f, 540.f)) return false;
+        if (!Popup::init(520.f, 600.f)) return false;
         m_bgSprite->setVisible(false);
 
-        m_background = CCLayerColor::create(getPanelColor(), 520.f, 540.f);
+        m_background = CCLayerColor::create(getPanelColor(), 520.f, 600.f);
         if (!m_background) return false;
         m_mainLayer->addChildAtPosition(m_background, Anchor::Center);
         m_background->setZOrder(-2);
@@ -758,6 +769,18 @@ public:
     void onToggleSessionTime(CCObject*) {
         const bool value = Mod::get()->getSavedValue<bool>("show-session-time", false);
         Mod::get()->setSavedValue<bool>("show-session-time", !value);
+        refreshPage();
+    }
+
+    void onToggleBestRun(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-best-run", false);
+        Mod::get()->setSavedValue<bool>("show-best-run", !enabled);
+        refreshPage();
+    }
+
+    void onToggleAttemptCounter(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-attempt-counter", false);
+        Mod::get()->setSavedValue<bool>("show-attempt-counter", !enabled);
         refreshPage();
     }
 
@@ -3453,6 +3476,9 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         int statusFrames = 0;
         int statusClicks = 0;
         bool autoRetryPending = false;
+        int bestRunStartPercent = 0;
+        int bestRunEndPercent = 0;
+        bool bestRunInitialized = false;
         bool labelsHiddenByMod = false;
         bool attemptWasVisible = true;
         bool percentageLabelHiddenByMod = false;
@@ -3510,7 +3536,10 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool showClock = Mod::get()->getSavedValue<bool>("show-session-time", false);
         const bool showNoclipDeaths = Mod::get()->getSavedValue<bool>("show-noclip-deaths", false);
         const bool showLevelInfo = Mod::get()->getSavedValue<bool>("show-level-info", false);
-        const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths || showLevelInfo) &&
+        const bool showBestRun = Mod::get()->getSavedValue<bool>("show-best-run", false);
+        const bool showAttemptCounter = Mod::get()->getSavedValue<bool>("show-attempt-counter", false);
+        const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths ||
+            showLevelInfo || showBestRun || showAttemptCounter) &&
             !shouldHideMyAILaunchers();
 
         if (!visible) {
@@ -3564,6 +3593,17 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
                 << " | " << m_level->m_creatorName
                 << " | ID " << static_cast<int>(m_level->m_levelID)
                 << " | SONG " << m_level->m_songID;
+            hasText = true;
+        }
+        if (showBestRun) {
+            if (hasText) out << "  |  ";
+            out << "BEST " << m_fields->bestRunStartPercent
+                << "% -> " << m_fields->bestRunEndPercent << "%";
+            hasText = true;
+        }
+        if (showAttemptCounter && m_attemptLabel && m_attemptLabel->getString()) {
+            if (hasText) out << "  |  ";
+            out << m_attemptLabel->getString();
         }
 
         m_fields->statusWidget->setMaxWidth(780.f);
@@ -3626,6 +3666,14 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
+
+        const int currentPercent = this->getCurrentPercentInt();
+        if (!m_fields->bestRunInitialized || currentPercent > m_fields->bestRunEndPercent) {
+            m_fields->bestRunStartPercent = m_attemptStartPercent;
+            m_fields->bestRunEndPercent = currentPercent;
+            m_fields->bestRunInitialized = true;
+        }
+
         updateStatusWidget(dt);
 
         const bool hideAttempt =
