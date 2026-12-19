@@ -3421,8 +3421,6 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         float originalWavePulseSize = 0.f;
         bool originalWaveSolid = false;
         bool waveTrailSettingsCaptured = false;
-        bool pauseButtonHiddenByMod = false;
-        bool pauseButtonWasVisible = true;
     };
 
     void setVisible(bool visible) {
@@ -3740,12 +3738,10 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool uiLayerWasVisible = true;
         std::array<bool, 20> particleLayersHiddenByMod{};
         std::array<bool, 20> particleLayersWasVisible{};
-        HardStreak* capturedWaveTrail = nullptr;
-        float originalWavePulseSize = 0.f;
-        bool originalWaveSolid = false;
-        bool waveTrailSettingsCaptured = false;
         std::array<bool, 9> glowLayersHiddenByMod{};
         std::array<bool, 9> glowLayersWasVisible{};
+        bool pauseButtonHiddenByMod = false;
+        bool pauseButtonWasVisible = true;
     };
 
     void syncNodeVisibility(
