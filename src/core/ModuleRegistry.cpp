@@ -45,6 +45,8 @@ namespace myai {
         add("gameplay.trajectory", "GAMEPLAY", "Trajectory", "Preview the predicted player path.");
         add("gameplay.auto-retry", "GAMEPLAY", "Auto Retry", "Automatically retry after death.", ModuleState::Experimental);
         add("gameplay.no-death-effect", "GAMEPLAY", "No Death Effect", "Suppress the player death effect.", ModuleState::Experimental);
+        add("gameplay.safe-mode", "GAMEPLAY", "Safe Mode", "Block level completion while an unsafe cheat configuration is active.", ModuleState::Experimental);
+        add("gameplay.auto-safe-mode", "GAMEPLAY", "Auto Safe Mode", "Automatically enable Safe Mode when a gameplay or visual cheat is active.", ModuleState::Experimental);
         add("gameplay.disable-shake", "GAMEPLAY", "Disable Shake", "Suppress screen shake.", ModuleState::Experimental);
         add("gameplay.no-reverse", "GAMEPLAY", "No Reverse", "Block reverse-direction triggers.", ModuleState::Experimental);
         add("gameplay.no-camera-rotation", "GAMEPLAY", "No Camera Rotation", "Block gameplay screen rotation triggers.", ModuleState::Experimental);
@@ -103,7 +105,8 @@ namespace myai {
         add("visuals.disable-player-particles", "VISUALS", "Disable Player Particles", "Suppress player particle emission.", ModuleState::Experimental);
         add("visuals.disable-ghost-effect", "VISUALS", "Disable Ghost Effect", "Suppress player ghost effect toggles.", ModuleState::Experimental);
         add("visuals.disable-spider-dash-effect", "VISUALS", "Disable Spider Dash FX", "Suppress the spider dash visual effect.", ModuleState::Experimental);
-        add("visuals.disable-player-fx", "VISUALS", "Disable Player FX", "Suppress player spawn, bump, burst and flash effects.", ModuleState::Experimental);
+        add("visuals.disable-player-fx", "VISUALS", "Disable Player FX", "Suppress player spawn and bump effects.", ModuleState::Experimental);
+        add("visuals.no-respawn-flash", "VISUALS", "No Respawn Flash", "Suppress player spawn/respawn effect creation.", ModuleState::Experimental);
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.", ModuleState::Experimental);

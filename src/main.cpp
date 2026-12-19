@@ -23,6 +23,7 @@ using namespace geode::prelude;
 
 namespace {
     int g_myaiInputClicks = 0;
+    unsigned long long g_myaiNoclipDeathsAvoided = 0;
     static constexpr const char* CATEGORIES[] = {
         "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC", "TRIGGERS"
     };
@@ -32,6 +33,7 @@ namespace {
         "auto-checkpoint", "auto-clicker", "auto-retry", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
+        "safe-mode", "auto-safe-mode", "no-respawn-flash",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
         "hide-ground", "hide-ground-1", "hide-ground-2", "hide-info-label",
@@ -230,6 +232,16 @@ namespace {
         return false;
     }
 
+    bool hasAnyCheatEnabled() {
+        return hasGameplayCheatEnabled() || hasVisualCheatEnabled();
+    }
+
+    bool isSafeModeActive() {
+        const bool manual = Mod::get()->getSavedValue<bool>("safe-mode", false);
+        const bool automatic = Mod::get()->getSavedValue<bool>("auto-safe-mode", false);
+        return manual || (automatic && hasAnyCheatEnabled());
+    }
+
     void dispatchKeybind(const KeybindOption& option) {
         auto mod = Mod::get();
         const std::string_view key = option.key;
@@ -364,8 +376,18 @@ protected:
                     0.f, -55.f, menu_selector(SystemPopup::onToggleCheatIndicator), .60f
                 );
                 addControl(
+                    fmt::format("{}: {}", uiText("Safe Mode", "Безопасный режим"),
+                        Mod::get()->getSavedValue<bool>("safe-mode", false) ? "ON" : "OFF"),
+                    0.f, -105.f, menu_selector(SystemPopup::onToggleSafeMode), .60f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Auto Safe Mode", "Авто-безопасный режим"),
+                        Mod::get()->getSavedValue<bool>("auto-safe-mode", false) ? "ON" : "OFF"),
+                    0.f, -155.f, menu_selector(SystemPopup::onToggleAutoSafeMode), .58f
+                );
+                addControl(
                     uiText("Open Status Settings", "Настройки статуса"),
-                    0.f, -105.f, menu_selector(SystemPopup::onOpenStatusPage), .60f
+                    0.f, -205.f, menu_selector(SystemPopup::onOpenStatusPage), .58f
                 );
                 break;
             }
@@ -455,6 +477,11 @@ protected:
                     fmt::format("{}: {}", uiText("CPS Counter", "Счётчик CPS"),
                         Mod::get()->getSavedValue<bool>("show-cps-counter", false) ? "ON" : "OFF"),
                     0.f, 45.f, menu_selector(SystemPopup::onToggleCPS), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Noclip Deaths Avoided", "Предотвращённые смерти"),
+                        Mod::get()->getSavedValue<bool>("show-noclip-deaths", false) ? "ON" : "OFF"),
+                    0.f, -5.f, menu_selector(SystemPopup::onToggleNoclipDeaths), .52f
                 );
                 addControl(
                     fmt::format("{}: {}", uiText("Session Time", "Время сессии"),
@@ -688,6 +715,12 @@ public:
         refreshPage();
     }
 
+    void onToggleNoclipDeaths(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-noclip-deaths", false);
+        Mod::get()->setSavedValue<bool>("show-noclip-deaths", !enabled);
+        refreshPage();
+    }
+
     void onToggleSessionTime(CCObject*) {
         const bool value = Mod::get()->getSavedValue<bool>("show-session-time", false);
         Mod::get()->setSavedValue<bool>("show-session-time", !value);
@@ -808,6 +841,7 @@ protected:
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
     CCMenuItemSpriteExtra* m_disablePlayerFxToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noRespawnFlashToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
@@ -1239,6 +1273,10 @@ protected:
             m_buttonMenu->removeChild(m_disablePlayerFxToggle, true);
             m_disablePlayerFxToggle = nullptr;
         }
+        if (m_noRespawnFlashToggle) {
+            m_buttonMenu->removeChild(m_noRespawnFlashToggle, true);
+            m_noRespawnFlashToggle = nullptr;
+        }
         if (m_hideProgressBarToggle) {
             m_buttonMenu->removeChild(m_hideProgressBarToggle, true);
             m_hideProgressBarToggle = nullptr;
@@ -1353,6 +1391,19 @@ protected:
             if (button) {
                 m_hideInfoLabelToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -190.f});
+            }
+        }
+
+        const bool noRespawnFlash = Mod::get()->getSavedValue<bool>("no-respawn-flash", false);
+        auto respawnSprite = ButtonSprite::create(noRespawnFlash ? "RESPAWN FLASH: OFF" : "RESPAWN FLASH: ON");
+        if (respawnSprite) {
+            respawnSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                respawnSprite, this, menu_selector(FeaturePopup::onToggleNoRespawnFlash)
+            );
+            if (button) {
+                m_noRespawnFlashToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -416.f});
             }
         }
 
@@ -2391,6 +2442,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoRespawnFlash(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-respawn-flash", false);
+        Mod::get()->setSavedValue<bool>("no-respawn-flash", !enabled);
+        updateCategory();
+    }
+
     void onTogglePlayerFx(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-fx", false);
         Mod::get()->setSavedValue<bool>("disable-player-fx", !enabled);
@@ -2625,7 +2682,10 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     }
 
     void playSpawnEffect() {
-        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
+        if (Mod::get()->getSavedValue<bool>("disable-player-fx", false) ||
+            Mod::get()->getSavedValue<bool>("no-respawn-flash", false)) {
+            return;
+        }
         PlayerObject::playSpawnEffect();
     }
 
@@ -3313,7 +3373,8 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool showFPS = Mod::get()->getSavedValue<bool>("show-fps-counter", false);
         const bool showCPS = Mod::get()->getSavedValue<bool>("show-cps-counter", false);
         const bool showClock = Mod::get()->getSavedValue<bool>("show-session-time", false);
-        const bool visible = (indicator || showFPS || showCPS || showClock) &&
+        const bool showNoclipDeaths = Mod::get()->getSavedValue<bool>("show-noclip-deaths", false);
+        const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths) &&
             !shouldHideMyAILaunchers();
 
         if (!visible) {
@@ -3354,6 +3415,11 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
             if (hasText) out << "  |  ";
             const int seconds = static_cast<int>(m_fields->statusSessionSeconds);
             out << "TIME " << (seconds / 60) << ":" << (seconds % 60 < 10 ? "0" : "") << (seconds % 60);
+            hasText = true;
+        }
+        if (showNoclipDeaths) {
+            if (hasText) out << "  |  ";
+            out << "NOCLIP SAVES " << g_myaiNoclipDeathsAvoided;
         }
 
         m_fields->statusWidget->setText(out.str());
@@ -3362,6 +3428,15 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const auto size = CCDirector::sharedDirector()->getWinSize();
         m_fields->statusWidget->setPosition({12.f, size.height - 12.f});
         m_fields->statusWidget->setVisible(true);
+    }
+
+    void levelComplete() {
+        if (isSafeModeActive()) {
+            log::info("MyAI Safe Mode: prevented level completion while a gameplay cheat is active.");
+            return;
+        }
+
+        PlayLayer::levelComplete();
     }
 
     void onAutoRetry(float) {
@@ -3385,6 +3460,7 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSavedValue<bool>("noclip", false) &&
             player && !m_levelEndAnimationStarted) {
+            ++g_myaiNoclipDeathsAvoided;
             return;
         }
 
