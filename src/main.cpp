@@ -61,6 +61,7 @@ protected:
     CCMenuItemSpriteExtra* m_freezeToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -71,18 +72,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 340.f)) {
+        if (!Popup::init(460.f, 380.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 340.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 380.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 288.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 328.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -370,6 +371,10 @@ protected:
             m_buttonMenu->removeChild(m_hidePlayerToggle, true);
             m_hidePlayerToggle = nullptr;
         }
+        if (m_noGravityToggle) {
+            m_buttonMenu->removeChild(m_noGravityToggle, true);
+            m_noGravityToggle = nullptr;
+        }
 
         if (m_selectedCategory != 0) return;
 
@@ -443,6 +448,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -150.f});
             }
         }
+
+        const bool noGravityFlip = Mod::get()->getSavedValue<bool>("no-gravity-flip", false);
+        auto gravitySprite = ButtonSprite::create(noGravityFlip ? "GRAVITY FLIP: OFF" : "GRAVITY FLIP: ON");
+        if (gravitySprite) {
+            gravitySprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                gravitySprite, this, menu_selector(FeaturePopup::onToggleNoGravity)
+            );
+            if (button) {
+                m_noGravityToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -174.f});
+            }
+        }
     }
 
     void updateInstantCompleteButton() {
@@ -508,6 +526,12 @@ protected:
     void onToggleAutoRetry(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("auto-retry", false);
         Mod::get()->setSavedValue<bool>("auto-retry", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGravity(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-gravity-flip", false);
+        Mod::get()->setSavedValue<bool>("no-gravity-flip", !enabled);
         updateCategory();
     }
 
@@ -717,6 +741,14 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     void flashPlayer(float duration, float delay, ccColor3B mainColor, ccColor3B secondColor) {
         if (Mod::get()->getSavedValue<bool>("disable-player-fx", false)) return;
         PlayerObject::flashPlayer(duration, delay, mainColor, secondColor);
+    }
+
+    void flipGravity(bool flip, bool noEffects) {
+        if (Mod::get()->getSavedValue<bool>("no-gravity-flip", false)) {
+            return;
+        }
+
+        PlayerObject::flipGravity(flip, noEffects);
     }
 
     void playDeathEffect() {
