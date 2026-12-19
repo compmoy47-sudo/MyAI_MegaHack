@@ -27,7 +27,8 @@ namespace myai {
         add("player.mirror", "PLAYER", "Mirror Mode", "Mirror the gameplay view and controls.");
         add("player.no-mirror", "PLAYER", "No Mirror", "Block gameplay mirror toggles.", ModuleState::Experimental);
         add("player.gravity", "PLAYER", "Gravity", "Adjust player gravity.");
-        add("player.scale", "PLAYER", "Player Scale", "Adjust player size.");
+        add("player.scale", "PLAYER", "Player Scale", "Adjust player size.", ModuleState::Experimental);
+        add("player.opacity", "PLAYER", "Player Opacity", "Adjust player sprite opacity.", ModuleState::Experimental);
         add("player.no-rotation", "PLAYER", "No Player Rotation", "Keep the player sprite at zero rotation.", ModuleState::Experimental);
         add("player.no-gravity-flip", "PLAYER", "No Gravity Flip", "Block gravity flip triggers.", ModuleState::Experimental);
         add("player.no-time-warp", "PLAYER", "No Time Warp", "Neutralize time-warp portal multipliers.", ModuleState::Experimental);

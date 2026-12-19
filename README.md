@@ -29,6 +29,8 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Noclip** is an experimental player option. It skips the `PlayLayer::destroyPlayer` death path while enabled, except when there is no player object or the level-end animation has begun.
 - **Freeze Player** is an experimental player option. It pauses the active PlayLayer simulation; it can be switched off through the pause menu.
 - **No Player Rotation** is an experimental player option. It forces the player's sprite rotation to zero while enabled.
+- **Player Scale** is an experimental player option. It cycles through 0.5×, 0.75×, 1.0×, 1.25×, 1.5× and 2.0× while preserving game-requested scale changes.
+- **Player Opacity** is an experimental player option. It cycles through 100%, 75%, 50%, 25% and 0% opacity while preserving game-requested opacity changes.
 - **Hide Player** is an experimental player option. It remembers the last game-requested visibility state while hidden and restores it when switched off.
 - **No Gravity Flip** is an experimental player option. It blocks gravity-flip calls while enabled; enable before entering a level with gravity portals for predictable results.
 - **No Time Warp** is an experimental player option. It sends a normal 1× multiplier to time-warp updates while enabled; enable before entering a level with time-warp portals for predictable results.
@@ -53,7 +55,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The forty experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The forty-two experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 

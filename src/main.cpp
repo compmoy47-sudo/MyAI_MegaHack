@@ -67,6 +67,8 @@ protected:
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
     CCMenuItemSpriteExtra* m_noModePortalsToggle = nullptr;
+    CCMenuItemSpriteExtra* m_playerScaleButton = nullptr;
+    CCMenuItemSpriteExtra* m_playerOpacityButton = nullptr;
     CCMenuItemSpriteExtra* m_noTeleportToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
@@ -96,18 +98,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 560.f)) {
+        if (!Popup::init(460.f, 640.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 560.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 640.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 508.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 588.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -547,6 +549,60 @@ protected:
         return labels[level];
     }
 
+    int getPlayerScaleLevel() {
+        int value = Mod::get()->getSavedValue<int>("player-scale-level", 0);
+        return (value >= 0 && value <= 5) ? value : 0;
+    }
+
+    int getPlayerOpacityLevel() {
+        int value = Mod::get()->getSavedValue<int>("player-opacity-level", 0);
+        return (value >= 0 && value <= 4) ? value : 0;
+    }
+
+    void updatePlayerAppearanceControls() {
+        if (m_playerScaleButton) {
+            m_buttonMenu->removeChild(m_playerScaleButton, true);
+            m_playerScaleButton = nullptr;
+        }
+        if (m_playerOpacityButton) {
+            m_buttonMenu->removeChild(m_playerOpacityButton, true);
+            m_playerOpacityButton = nullptr;
+        }
+        if (m_selectedCategory != 0) return;
+
+        static constexpr const char* scaleLabels[] = {
+            "PLAYER SCALE: 1.0X", "PLAYER SCALE: 0.5X", "PLAYER SCALE: 0.75X",
+            "PLAYER SCALE: 1.25X", "PLAYER SCALE: 1.5X", "PLAYER SCALE: 2.0X"
+        };
+        auto scaleSprite = ButtonSprite::create(scaleLabels[getPlayerScaleLevel()]);
+        if (scaleSprite) {
+            scaleSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                scaleSprite, this, menu_selector(FeaturePopup::onCyclePlayerScale)
+            );
+            if (button) {
+                m_playerScaleButton = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -278.f});
+            }
+        }
+
+        static constexpr const char* opacityLabels[] = {
+            "PLAYER OPACITY: 100%", "PLAYER OPACITY: 75%", "PLAYER OPACITY: 50%",
+            "PLAYER OPACITY: 25%", "PLAYER OPACITY: 0%"
+        };
+        auto opacitySprite = ButtonSprite::create(opacityLabels[getPlayerOpacityLevel()]);
+        if (opacitySprite) {
+            opacitySprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                opacitySprite, this, menu_selector(FeaturePopup::onCyclePlayerOpacity)
+            );
+            if (button) {
+                m_playerOpacityButton = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -308.f});
+            }
+        }
+    }
+
     void updatePlayerToggles() {
         if (m_noclipToggle) {
             m_buttonMenu->removeChild(m_noclipToggle, true);
@@ -983,6 +1039,7 @@ protected:
         updateNoMirrorToggle();
         updateInstantCompleteButton();
         updatePlayerToggles();
+        updatePlayerAppearanceControls();
         updateHideAttemptsToggle();
         updateVisualToggles();
         updateAutoClickerControls();
@@ -1131,6 +1188,18 @@ protected:
         updateCategory();
     }
 
+    void onCyclePlayerScale(CCObject*) {
+        const int next = (getPlayerScaleLevel() + 1) % 6;
+        Mod::get()->setSavedValue<int>("player-scale-level", next);
+        updateCategory();
+    }
+
+    void onCyclePlayerOpacity(CCObject*) {
+        const int next = (getPlayerOpacityLevel() + 1) % 5;
+        Mod::get()->setSavedValue<int>("player-opacity-level", next);
+        updateCategory();
+    }
+
     void onToggleNoTeleport(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-teleport", false);
         Mod::get()->setSavedValue<bool>("no-teleport", !enabled);
@@ -1270,6 +1339,12 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         bool desiredVisible = true;
         bool visibilityKnown = false;
         bool hiddenByMod = false;
+        float baseScale = 1.f;
+        bool scaleKnown = false;
+        bool scaleOverrideApplied = false;
+        GLubyte baseOpacity = 255;
+        bool opacityKnown = false;
+        bool opacityOverrideApplied = false;
     };
 
     void setVisible(bool visible) {
@@ -1284,6 +1359,38 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
 
         m_fields->hiddenByMod = false;
         PlayerObject::setVisible(visible);
+    }
+
+    void setScale(float scale) {
+        m_fields->baseScale = scale;
+        m_fields->scaleKnown = true;
+
+        static constexpr float SCALE_FACTORS[] = {
+            1.f, .5f, .75f, 1.25f, 1.5f, 2.f
+        };
+        int level = Mod::get()->getSavedValue<int>("player-scale-level", 0);
+        if (level < 0 || level >= 6) level = 0;
+
+        const float factor = SCALE_FACTORS[level];
+        PlayerObject::setScale(scale * factor);
+        m_fields->scaleOverrideApplied = level != 0;
+    }
+
+    void setOpacity(GLubyte opacity) {
+        m_fields->baseOpacity = opacity;
+        m_fields->opacityKnown = true;
+
+        static constexpr float OPACITY_FACTORS[] = {
+            1.f, .75f, .5f, .25f, 0.f
+        };
+        int level = Mod::get()->getSavedValue<int>("player-opacity-level", 0);
+        if (level < 0 || level >= 5) level = 0;
+
+        const auto adjusted = static_cast<GLubyte>(
+            static_cast<float>(opacity) * OPACITY_FACTORS[level]
+        );
+        PlayerObject::setOpacity(adjusted);
+        m_fields->opacityOverrideApplied = level != 0;
     }
 
     void update(float dt) {
@@ -1310,6 +1417,42 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
 
         if (Mod::get()->getSavedValue<bool>("no-player-rotation", false)) {
             PlayerObject::setRotation(0.f);
+        }
+
+        if (!m_fields->scaleKnown) {
+            m_fields->baseScale = this->getScale();
+            m_fields->scaleKnown = true;
+        }
+        static constexpr float SCALE_FACTORS[] = {
+            1.f, .5f, .75f, 1.25f, 1.5f, 2.f
+        };
+        int scaleLevel = Mod::get()->getSavedValue<int>("player-scale-level", 0);
+        if (scaleLevel < 0 || scaleLevel >= 6) scaleLevel = 0;
+        if (scaleLevel != 0) {
+            PlayerObject::setScale(m_fields->baseScale * SCALE_FACTORS[scaleLevel]);
+            m_fields->scaleOverrideApplied = true;
+        } else if (m_fields->scaleOverrideApplied) {
+            PlayerObject::setScale(m_fields->baseScale);
+            m_fields->scaleOverrideApplied = false;
+        }
+
+        if (!m_fields->opacityKnown) {
+            m_fields->baseOpacity = this->getOpacity();
+            m_fields->opacityKnown = true;
+        }
+        static constexpr float OPACITY_FACTORS[] = {
+            1.f, .75f, .5f, .25f, 0.f
+        };
+        int opacityLevel = Mod::get()->getSavedValue<int>("player-opacity-level", 0);
+        if (opacityLevel < 0 || opacityLevel >= 5) opacityLevel = 0;
+        if (opacityLevel != 0) {
+            PlayerObject::setOpacity(static_cast<GLubyte>(
+                static_cast<float>(m_fields->baseOpacity) * OPACITY_FACTORS[opacityLevel]
+            ));
+            m_fields->opacityOverrideApplied = true;
+        } else if (m_fields->opacityOverrideApplied) {
+            PlayerObject::setOpacity(m_fields->baseOpacity);
+            m_fields->opacityOverrideApplied = false;
         }
     }
 
