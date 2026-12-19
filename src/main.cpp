@@ -169,7 +169,7 @@ protected:
         if (!toggle) return;
 
         m_disableShakeToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -96.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {25.f, -90.f});
     }
 
     void updateNoMirrorToggle() {
@@ -361,7 +361,7 @@ protected:
             );
             if (button) {
                 m_speedButton = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -124.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -90.f});
             }
         }
 
@@ -400,7 +400,7 @@ protected:
             );
             if (button) {
                 m_hidePlayerToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -150.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -150.f});
             }
         }
     }
