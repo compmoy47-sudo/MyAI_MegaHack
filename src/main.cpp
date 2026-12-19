@@ -55,30 +55,36 @@ namespace {
     };
 
     struct KeybindOption {
-        const char* key;
-        const char* label;
+        std::string key;
+        std::string label;
     };
 
-    static constexpr KeybindOption KEYBIND_OPTIONS[] = {
-        {"noclip", "Noclip"},
-        {"speedhack", "Speedhack"},
-        {"freeze-player", "Freeze Player"},
-        {"instant-complete", "Instant Complete"},
-        {"auto-retry", "Auto Retry"},
-        {"auto-checkpoint", "Auto Checkpoint"},
-        {"auto-clicker", "Auto Clicker"},
-        {"hold-jump", "Hold Jump"},
-        {"no-mirror", "No Mirror"},
-        {"no-gravity-flip", "No Gravity Flip"},
-        {"no-time-warp", "No Time Warp"},
-        {"no-mode-portals", "No Mode Portals"},
-        {"no-teleport", "No Teleport"},
-        {"no-gameplay-rotation", "No Gameplay Rotation"},
-        {"disable-shake", "Disable Shake"},
-        {"hide-player", "Hide Player"},
-        {"show-hitboxes", "Show Hitboxes"},
-        {"quick-restart", "Quick Restart"}
-    };
+    const std::vector<KeybindOption>& getKeybindOptions() {
+        static const std::vector<KeybindOption> options = [] {
+            std::vector<KeybindOption> result;
+            auto const& modules = myai::ModuleRegistry::get().modules();
+
+            for (auto const* key : PROFILE_BOOL_KEYS) {
+                std::string label = key;
+                for (auto const& module : modules) {
+                    if (module.state != myai::ModuleState::Experimental) continue;
+                    const auto separator = module.id.find('.');
+                    if (separator == std::string::npos) continue;
+                    if (module.id.substr(separator + 1) == key) {
+                        label = module.name;
+                        break;
+                    }
+                }
+                result.push_back({key, label});
+            }
+
+            result.push_back({"speedhack", "Speedhack"});
+            result.push_back({"instant-complete", "Instant Complete"});
+            result.push_back({"quick-restart", "Quick Restart"});
+            return result;
+        }();
+        return options;
+    }
 
     const char* uiText(const char* english, const char* russian) {
         return Mod::get()->getSavedValue<int>("language", 0) == 1 ? russian : english;
@@ -301,8 +307,8 @@ protected:
 
     std::string selectedKeybindKey() const {
         int index = getSelectedKeybind();
-        if (index < 0 || index >= static_cast<int>(std::size(KEYBIND_OPTIONS))) index = 0;
-        return KEYBIND_OPTIONS[index].key;
+        if (index < 0 || index >= static_cast<int>(getKeybindOptions().size())) index = 0;
+        return getKeybindOptions()[index].key;
     }
 
     void saveProfile(int slot) {
@@ -442,7 +448,7 @@ protected:
             }
             case Page::Keybinds: {
                 const int target = getSelectedKeybind();
-                const auto& option = KEYBIND_OPTIONS[(target >= 0 && target < static_cast<int>(std::size(KEYBIND_OPTIONS))) ? target : 0];
+                const auto& option = getKeybindOptions()[(target >= 0 && target < static_cast<int>(getKeybindOptions().size())) ? target : 0];
                 const auto bindValue = Mod::get()->getSavedValue<int>(fmt::format("myai-keybind-{}", option.key), -1);
                 const auto boundLabel = bindValue < 0 ? std::string("UNBOUND") : fmt::format("KEY CODE {}", bindValue);
 
@@ -670,7 +676,7 @@ public:
     void onLoad3(CCObject*) { loadProfileAndRefresh(3); }
 
     void onCycleKeybindTarget(CCObject*) {
-        const int next = (getSelectedKeybind() + 1) % static_cast<int>(std::size(KEYBIND_OPTIONS));
+        const int next = (getSelectedKeybind() + 1) % static_cast<int>(getKeybindOptions().size());
         Mod::get()->setSavedValue<int>("keybind-target-index", next);
         refreshPage();
     }
@@ -3345,7 +3351,7 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         }
 
         if (!Mod::get()->getSavedValue<bool>("lock-keybinds", false)) {
-            for (auto const& option : KEYBIND_OPTIONS) {
+            for (auto const& option : getKeybindOptions()) {
                 const auto savedKey = Mod::get()->getSavedValue<int>(
                     fmt::format("myai-keybind-{}", option.key), -1
                 );
