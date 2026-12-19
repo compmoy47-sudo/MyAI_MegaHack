@@ -81,6 +81,7 @@ protected:
     CCMenuItemSpriteExtra* m_showHitboxesToggle = nullptr;
     CCMenuItemSpriteExtra* m_showHitboxTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_disableTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_hideObjectsToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
@@ -847,6 +848,10 @@ protected:
             m_buttonMenu->removeChild(m_disableTriggersToggle, true);
             m_disableTriggersToggle = nullptr;
         }
+        if (m_hideObjectsToggle) {
+            m_buttonMenu->removeChild(m_hideObjectsToggle, true);
+            m_hideObjectsToggle = nullptr;
+        }
         if (m_selectedCategory != 5) return;
 
         auto sprite = ButtonSprite::create("QUICK RESTART");
@@ -940,6 +945,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -226.f});
             }
         }
+
+        const bool hideObjects = Mod::get()->getSavedValue<bool>("hide-level-objects", false);
+        auto objectsSprite = ButtonSprite::create(hideObjects ? "LEVEL OBJECTS: OFF" : "LEVEL OBJECTS: ON");
+        if (objectsSprite) {
+            objectsSprite->setScale(.48f);
+            auto toggle = CCMenuItemSpriteExtra::create(
+                objectsSprite, this, menu_selector(FeaturePopup::onToggleHideObjects)
+            );
+            if (toggle) {
+                m_hideObjectsToggle = toggle;
+                m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -254.f});
+            }
+        }
     }
 
     void updateCategory() {
@@ -976,6 +994,12 @@ protected:
     void onToggleHoldJump(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("hold-jump", false);
         Mod::get()->setSavedValue<bool>("hold-jump", !enabled);
+        updateCategory();
+    }
+
+    void onToggleHideObjects(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("hide-level-objects", false);
+        Mod::get()->setSavedValue<bool>("hide-level-objects", !enabled);
         updateCategory();
     }
 
@@ -1428,6 +1452,12 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool ground2WasVisible = true;
         bool middlegroundHiddenByMod = false;
         bool middlegroundWasVisible = true;
+        bool objectLayerHiddenByMod = false;
+        bool objectLayerWasVisible = true;
+        bool inShaderLayerHiddenByMod = false;
+        bool inShaderLayerWasVisible = true;
+        bool aboveShaderLayerHiddenByMod = false;
+        bool aboveShaderLayerWasVisible = true;
     };
 
     void syncNodeVisibility(
@@ -1471,6 +1501,23 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             Mod::get()->getSavedValue<bool>("hide-middleground", false),
             m_fields->middlegroundHiddenByMod,
             m_fields->middlegroundWasVisible
+        );
+        const bool hideObjects =
+            Mod::get()->getSavedValue<bool>("hide-level-objects", false);
+        syncNodeVisibility(
+            m_objectLayer, hideObjects,
+            m_fields->objectLayerHiddenByMod,
+            m_fields->objectLayerWasVisible
+        );
+        syncNodeVisibility(
+            m_inShaderObjectLayer, hideObjects,
+            m_fields->inShaderLayerHiddenByMod,
+            m_fields->inShaderLayerWasVisible
+        );
+        syncNodeVisibility(
+            m_aboveShaderObjectLayer, hideObjects,
+            m_fields->aboveShaderLayerHiddenByMod,
+            m_fields->aboveShaderLayerWasVisible
         );
     }
 
