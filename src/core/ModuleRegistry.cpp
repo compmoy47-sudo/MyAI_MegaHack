@@ -100,6 +100,7 @@ namespace myai {
         add("misc.hide-ground-2", "MISC", "Hide Ground 2", "Hide and restore the second ground layer.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
         add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
+        add("visuals.no-wave-trail", "VISUALS", "No Wave Trail", "Suppress the streak only while the player is in Wave mode.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");
         add("visuals.disable-particles", "VISUALS", "Disable Particles / Effects", "Reduce selected visual effects.");
         add("visuals.disable-player-particles", "VISUALS", "Disable Player Particles", "Suppress player particle emission.", ModuleState::Experimental);

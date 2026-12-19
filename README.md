@@ -32,6 +32,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Force Low Detail** is an experimental visual option. It enables the built-in low-detail flags on the active level and restores their prior values when disabled.
 - **Hide On-Screen Controls** is an experimental visual option. It hides the touch input layer and restores its previous visibility when disabled; it does not block keyboard input.
 - **Disable Player Trail** is an experimental visual option. It suppresses trail activation and deactivates the current player streak while enabled.
+- **No Wave Trail** is an experimental visual option. It suppresses the player's streak only while its Wave-mode flag is active; other modes retain their trail.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
 - **Disable Spider Dash FX** is an experimental visual option. It suppresses the spider dash visual effect without changing the dash movement.

@@ -33,6 +33,7 @@ namespace {
         "auto-checkpoint", "auto-clicker", "auto-retry", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
+        "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
@@ -846,6 +847,7 @@ protected:
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noWaveTrailToggle = nullptr;
     CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGhostToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSpiderDashToggle = nullptr;
@@ -1266,6 +1268,10 @@ protected:
             m_buttonMenu->removeChild(m_noTrailToggle, true);
             m_noTrailToggle = nullptr;
         }
+        if (m_noWaveTrailToggle) {
+            m_buttonMenu->removeChild(m_noWaveTrailToggle, true);
+            m_noWaveTrailToggle = nullptr;
+        }
         if (m_noParticlesToggle) {
             m_buttonMenu->removeChild(m_noParticlesToggle, true);
             m_noParticlesToggle = nullptr;
@@ -1324,6 +1330,18 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -108.f});
             }
         }
+        const bool noWaveTrail = Mod::get()->getSavedValue<bool>("no-wave-trail", false);
+        auto waveSprite = ButtonSprite::create(noWaveTrail ? "WAVE TRAIL: OFF" : "WAVE TRAIL: ON");
+        if (waveSprite) {
+            waveSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                waveSprite, this, menu_selector(FeaturePopup::onToggleNoWaveTrail)
+            );
+            if (button) {
+                m_noWaveTrailToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -108.f});
+            }
+        }
 
         const bool noParticles = Mod::get()->getSavedValue<bool>("disable-player-particles", false);
         auto particlesSprite = ButtonSprite::create(noParticles ? "PARTICLES: OFF" : "PARTICLES: ON");
@@ -1334,7 +1352,7 @@ protected:
             );
             if (button) {
                 m_noParticlesToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -108.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -134.f});
             }
         }
 
@@ -2479,6 +2497,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoWaveTrail(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-wave-trail", false);
+        Mod::get()->setSavedValue<bool>("no-wave-trail", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoTrail(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
         Mod::get()->setSavedValue<bool>("disable-player-trail", !enabled);
@@ -2599,7 +2623,8 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
             m_fields->hiddenByMod = false;
         }
 
-        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
+        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false) ||
+            (Mod::get()->getSavedValue<bool>("no-wave-trail", false) && this->m_isDart)) {
             this->deactivateStreak(true);
         }
 
@@ -2662,7 +2687,8 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
     }
 
     void activateStreak() {
-        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
+        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false) ||
+            (Mod::get()->getSavedValue<bool>("no-wave-trail", false) && this->m_isDart)) {
             this->deactivateStreak(true);
             return;
         }
