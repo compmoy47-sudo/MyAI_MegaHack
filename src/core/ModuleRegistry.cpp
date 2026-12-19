@@ -50,10 +50,17 @@ namespace myai {
         add("gameplay.no-camera-rotation", "GAMEPLAY", "No Camera Rotation", "Block gameplay screen rotation triggers.", ModuleState::Experimental);
         add("gameplay.no-dual-mode", "GAMEPLAY", "No Dual Mode", "Block entering dual mode while allowing exit.", ModuleState::Experimental);
         add("gameplay.no-orbs", "GAMEPLAY", "No Orbs", "Block player ring activation.", ModuleState::Experimental);
-        add("gameplay.no-sfx-triggers", "GAMEPLAY", "No SFX Triggers", "Block sound-effect trigger playback.", ModuleState::Experimental);
-        add("gameplay.no-song-triggers", "GAMEPLAY", "No Song Triggers", "Block music trigger changes.", ModuleState::Experimental);
-        add("gameplay.no-item-triggers", "GAMEPLAY", "No Item Triggers", "Block item compare, edit and persistent-item triggers.", ModuleState::Experimental);
-        add("gameplay.no-object-rotation", "GAMEPLAY", "No Object Rotation", "Block gameplay object rotation trigger methods.", ModuleState::Experimental);
+        add("gameplay.no-sfx-triggers", "TRIGGERS", "No SFX Triggers", "Block sound-effect trigger playback.", ModuleState::Experimental);
+        add("gameplay.no-song-triggers", "TRIGGERS", "No Song Triggers", "Block music trigger changes.", ModuleState::Experimental);
+        add("gameplay.no-item-triggers", "TRIGGERS", "No Item Triggers", "Block item compare, edit and persistent-item triggers.", ModuleState::Experimental);
+        add("gameplay.no-object-rotation", "TRIGGERS", "No Object Rotation", "Block gameplay object rotation trigger methods.", ModuleState::Experimental);
+        add("triggers.no-timer-triggers", "TRIGGERS", "No Timer Triggers", "Block timer trigger activation.", ModuleState::Experimental);
+        add("triggers.no-event-link-triggers", "TRIGGERS", "No Event Link Triggers", "Block event-link trigger activation.", ModuleState::Experimental);
+        add("triggers.no-keyframe-triggers", "TRIGGERS", "No Keyframe Triggers", "Block keyframe animation trigger playback.", ModuleState::Experimental);
+        add("triggers.no-group-triggers", "TRIGGERS", "No Group Triggers", "Block group activation and deactivation.", ModuleState::Experimental);
+        add("triggers.no-spawn-group-triggers", "TRIGGERS", "No Spawn Group Triggers", "Block delayed and ordered group spawning.", ModuleState::Experimental);
+        add("triggers.no-spawn-object-triggers", "TRIGGERS", "No Spawn Object Triggers", "Block individual object spawning.", ModuleState::Experimental);
+        add("triggers.no-checkpoint-triggers", "TRIGGERS", "No Checkpoint Triggers", "Block checkpoint activation.", ModuleState::Experimental);
 
         // CREATOR
         add("creator.object-bypass", "CREATOR", "Object Bypass", "Raise editor object limits where supported.");
@@ -102,10 +109,10 @@ namespace myai {
         add("misc.show-hitbox-trail", "MISC", "Show Hitbox Trail", "Enable the built-in hitbox trail rendering.", ModuleState::Experimental);
         add("misc.disable-triggers", "MISC", "Disable Triggers", "Block trigger activation caused by player contact.", ModuleState::Experimental);
         add("misc.hide-level-objects", "MISC", "Hide Level Objects", "Hide object and shader object layers while preserving their prior visibility.", ModuleState::Experimental);
-        add("misc.no-color-triggers", "MISC", "No Color Triggers", "Block gameplay color trigger updates.", ModuleState::Experimental);
-        add("misc.no-player-control-triggers", "MISC", "No Player Control Triggers", "Block player-control trigger commands.", ModuleState::Experimental);
-        add("misc.no-move-triggers", "MISC", "No Move Triggers", "Block move trigger commands.", ModuleState::Experimental);
-        add("misc.no-rotate-triggers", "MISC", "No Rotate Triggers", "Block rotate and dynamic-rotate trigger commands.", ModuleState::Experimental);
+        add("misc.no-color-triggers", "TRIGGERS", "No Color Triggers", "Block gameplay color trigger updates.", ModuleState::Experimental);
+        add("misc.no-player-control-triggers", "TRIGGERS", "No Player Control Triggers", "Block player-control trigger commands.", ModuleState::Experimental);
+        add("misc.no-move-triggers", "TRIGGERS", "No Move Triggers", "Block move trigger commands.", ModuleState::Experimental);
+        add("misc.no-rotate-triggers", "TRIGGERS", "No Rotate Triggers", "Block rotate and dynamic-rotate trigger commands.", ModuleState::Experimental);
         add("misc.level-info", "MISC", "Level Information", "Display additional level metadata.");
     }
 

@@ -17,7 +17,7 @@ using namespace geode::prelude;
 
 namespace {
     static constexpr const char* CATEGORIES[] = {
-        "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC"
+        "PLAYER", "GAMEPLAY", "CREATOR", "VISUALS", "BOT", "MISC", "TRIGGERS"
     };
     static constexpr size_t CATEGORY_COUNT = sizeof(CATEGORIES) / sizeof(CATEGORIES[0]);
 
@@ -96,6 +96,13 @@ protected:
     CCMenuItemSpriteExtra* m_noSongToggle = nullptr;
     CCMenuItemSpriteExtra* m_noItemTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_noObjectRotationToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noTimerTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noEventLinkTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noKeyframeTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGroupTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noSpawnGroupTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noSpawnObjectTriggersToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noCheckpointTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -264,8 +271,19 @@ protected:
         remove(m_noSongToggle);
         remove(m_noItemTriggersToggle);
         remove(m_noObjectRotationToggle);
+        remove(m_noColorTriggersToggle);
+        remove(m_noPlayerControlTriggersToggle);
+        remove(m_noMoveTriggersToggle);
+        remove(m_noRotateTriggersToggle);
+        remove(m_noTimerTriggersToggle);
+        remove(m_noEventLinkTriggersToggle);
+        remove(m_noKeyframeTriggersToggle);
+        remove(m_noGroupTriggersToggle);
+        remove(m_noSpawnGroupTriggersToggle);
+        remove(m_noSpawnObjectTriggersToggle);
+        remove(m_noCheckpointTriggersToggle);
 
-        if (m_selectedCategory != 1) return;
+        if (m_selectedCategory != 6) return;
 
         auto addToggle = [this](
             CCMenuItemSpriteExtra*& node,
@@ -280,17 +298,28 @@ protected:
                 fmt::format("{}: {}", label, enabled ? "OFF" : "ON").c_str()
             );
             if (!sprite) return;
-            sprite->setScale(.48f);
+            sprite->setScale(.44f);
             node = CCMenuItemSpriteExtra::create(sprite, this, handler);
             if (node) {
                 m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
             }
         };
 
-        addToggle(m_noSfxToggle, "no-sfx-triggers", "NO SFX", menu_selector(FeaturePopup::onToggleNoSfx), 25.f, -278.f);
-        addToggle(m_noSongToggle, "no-song-triggers", "NO SONG", menu_selector(FeaturePopup::onToggleNoSong), 145.f, -278.f);
-        addToggle(m_noItemTriggersToggle, "no-item-triggers", "NO ITEM TRIGGERS", menu_selector(FeaturePopup::onToggleNoItemTriggers), 25.f, -308.f);
-        addToggle(m_noObjectRotationToggle, "no-object-rotation", "NO OBJECT ROTATION", menu_selector(FeaturePopup::onToggleNoObjectRotation), 145.f, -308.f);
+        addToggle(m_noSfxToggle, "no-sfx-triggers", "NO SFX", menu_selector(FeaturePopup::onToggleNoSfx), 25.f, -72.f);
+        addToggle(m_noSongToggle, "no-song-triggers", "NO SONG", menu_selector(FeaturePopup::onToggleNoSong), 145.f, -72.f);
+        addToggle(m_noItemTriggersToggle, "no-item-triggers", "NO ITEM TRIGGERS", menu_selector(FeaturePopup::onToggleNoItemTriggers), 25.f, -102.f);
+        addToggle(m_noObjectRotationToggle, "no-object-rotation", "NO OBJECT ROTATION", menu_selector(FeaturePopup::onToggleNoObjectRotation), 145.f, -102.f);
+        addToggle(m_noColorTriggersToggle, "no-color-triggers", "NO COLOR", menu_selector(FeaturePopup::onToggleNoColorTriggers), 25.f, -132.f);
+        addToggle(m_noPlayerControlTriggersToggle, "no-player-control-triggers", "NO PLAYER CONTROL", menu_selector(FeaturePopup::onToggleNoPlayerControlTriggers), 145.f, -132.f);
+        addToggle(m_noMoveTriggersToggle, "no-move-triggers", "NO MOVE", menu_selector(FeaturePopup::onToggleNoMoveTriggers), 25.f, -162.f);
+        addToggle(m_noRotateTriggersToggle, "no-rotate-triggers", "NO ROTATE", menu_selector(FeaturePopup::onToggleNoRotateTriggers), 145.f, -162.f);
+        addToggle(m_noTimerTriggersToggle, "no-timer-triggers", "NO TIMER", menu_selector(FeaturePopup::onToggleNoTimerTriggers), 25.f, -192.f);
+        addToggle(m_noEventLinkTriggersToggle, "no-event-link-triggers", "NO EVENT LINK", menu_selector(FeaturePopup::onToggleNoEventLinkTriggers), 145.f, -192.f);
+        addToggle(m_noKeyframeTriggersToggle, "no-keyframe-triggers", "NO KEYFRAME", menu_selector(FeaturePopup::onToggleNoKeyframeTriggers), 25.f, -222.f);
+        addToggle(m_noGroupTriggersToggle, "no-group-triggers", "NO GROUP", menu_selector(FeaturePopup::onToggleNoGroupTriggers), 145.f, -222.f);
+        addToggle(m_noSpawnGroupTriggersToggle, "no-spawn-group-triggers", "NO SPAWN GROUP", menu_selector(FeaturePopup::onToggleNoSpawnGroupTriggers), 25.f, -252.f);
+        addToggle(m_noSpawnObjectTriggersToggle, "no-spawn-object-triggers", "NO SPAWN OBJECT", menu_selector(FeaturePopup::onToggleNoSpawnObjectTriggers), 145.f, -252.f);
+        addToggle(m_noCheckpointTriggersToggle, "no-checkpoint-triggers", "NO CHECKPOINT", menu_selector(FeaturePopup::onToggleNoCheckpointTriggers), 86.f, -282.f);
     }
 
     void updateNoOrbsToggle() {
@@ -1115,23 +1144,6 @@ protected:
             }
         }
 
-        auto addTriggerToggle = [this](
-            CCMenuItemSpriteExtra*& node, const char* key, const char* label,
-            SEL_MenuHandler handler, float x, float y
-        ) {
-            const bool enabled = Mod::get()->getSavedValue<bool>(key, false);
-            auto sprite = ButtonSprite::create(
-                fmt::format("{}: {}", label, enabled ? "OFF" : "ON").c_str()
-            );
-            if (!sprite) return;
-            sprite->setScale(.46f);
-            node = CCMenuItemSpriteExtra::create(sprite, this, handler);
-            if (node) m_buttonMenu->addChildAtPosition(node, Anchor::Center, {x, y});
-        };
-        addTriggerToggle(m_noColorTriggersToggle, "no-color-triggers", "NO COLOR", menu_selector(FeaturePopup::onToggleNoColorTriggers), 25.f, -280.f);
-        addTriggerToggle(m_noPlayerControlTriggersToggle, "no-player-control-triggers", "NO PLAYER CONTROL", menu_selector(FeaturePopup::onToggleNoPlayerControlTriggers), 145.f, -280.f);
-        addTriggerToggle(m_noMoveTriggersToggle, "no-move-triggers", "NO MOVE", menu_selector(FeaturePopup::onToggleNoMoveTriggers), 25.f, -308.f);
-        addTriggerToggle(m_noRotateTriggersToggle, "no-rotate-triggers", "NO ROTATE", menu_selector(FeaturePopup::onToggleNoRotateTriggers), 145.f, -308.f);
     }
 
     void updateCategory() {
@@ -1280,6 +1292,48 @@ protected:
     void onToggleNoDualMode(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-dual-mode", false);
         Mod::get()->setSavedValue<bool>("no-dual-mode", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoTimerTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-timer-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-timer-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoEventLinkTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-event-link-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-event-link-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoKeyframeTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-keyframe-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-keyframe-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGroupTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-group-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-group-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoSpawnGroupTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-spawn-group-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-spawn-group-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoSpawnObjectTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-spawn-object-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-spawn-object-triggers", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoCheckpointTriggers(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-checkpoint-triggers", false);
+        Mod::get()->setSavedValue<bool>("no-checkpoint-triggers", !enabled);
         updateCategory();
     }
 
@@ -2057,6 +2111,41 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         if (isActiveGameplayLayer() &&
             Mod::get()->getSavedValue<bool>("no-rotate-triggers", false)) return;
         GJBaseGameLayer::triggerDynamicRotateCommand(object);
+    }
+
+    void activateTimerTrigger(TimerTriggerGameObject* object, std::vector<int> const& remapKeys) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-timer-triggers", false)) return;
+        GJBaseGameLayer::activateTimerTrigger(object, remapKeys);
+    }
+
+    void activateEventTrigger(EventLinkTrigger* object, std::vector<int> const& remapKeys) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-event-link-triggers", false)) return;
+        GJBaseGameLayer::activateEventTrigger(object, remapKeys);
+    }
+
+    void playKeyframeAnimation(KeyframeAnimTriggerObject* object, std::vector<int> const& remapKeys) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-keyframe-triggers", false)) return;
+        GJBaseGameLayer::playKeyframeAnimation(object, remapKeys);
+    }
+
+    void toggleGroupTriggered(int group, bool activate, std::vector<int> const& remapKeys, int triggerID, int controlID) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-group-triggers", false)) return;
+        GJBaseGameLayer::toggleGroupTriggered(group, activate, remapKeys, triggerID, controlID);
+    }
+
+    void spawnGroup(int group, bool ordered, double delay, std::vector<int> const& remapKeys, int triggerID, int controlID) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-spawn-group-triggers", false)) return;
+        GJBaseGameLayer::spawnGroup(group, ordered, delay, remapKeys, triggerID, controlID);
+    }
+
+    void spawnObject(GameObject* object, double delay, std::vector<int> const& remapKeys) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-spawn-object-triggers", false)) return;
+        GJBaseGameLayer::spawnObject(object, delay, remapKeys);
+    }
+
+    void checkpointActivated(CheckpointGameObject* object) {
+        if (isActiveGameplayLayer() && Mod::get()->getSavedValue<bool>("no-checkpoint-triggers", false)) return;
+        GJBaseGameLayer::checkpointActivated(object);
     }
 
     void activatedAudioTrigger(SFXTriggerGameObject* object) {

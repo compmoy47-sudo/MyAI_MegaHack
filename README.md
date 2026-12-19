@@ -46,10 +46,10 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.
 - **No Dual Mode** is an experimental gameplay option. It blocks dual-mode activation while allowing the game to turn dual mode off.
 - **No Orbs** is an experimental gameplay option. It blocks ring activation through the player's ring-contact handler.
-- **No SFX Triggers** is an experimental gameplay option. It blocks SFX trigger activation while leaving normal game audio APIs alone.
-- **No Song Triggers** is an experimental gameplay option. It blocks song trigger changes while enabled.
-- **No Item Triggers** is an experimental gameplay option. It blocks item compare, edit and persistent-item trigger handlers.
-- **No Object Rotation** is an experimental gameplay option. It blocks gameplay object-rotation handlers but does not alter player sprite rotation.
+- **No SFX Triggers** is an experimental TRIGGERS option. It blocks SFX trigger activation while leaving normal game audio APIs alone.
+- **No Song Triggers** is an experimental TRIGGERS option. It blocks song trigger changes while enabled.
+- **No Item Triggers** is an experimental TRIGGERS option. It blocks item compare, edit and persistent-item trigger handlers.
+- **No Object Rotation** is an experimental TRIGGERS option. It blocks gameplay object-rotation handlers but does not alter player sprite rotation.
 - **Auto Clicker** is an experimental BOT option. It sends jump-button down/up events at selectable 5, 10, 15, 20 or 30 CPS and releases the button on death, pause, freeze or disable.
 - **Hold Jump** is an experimental BOT option. It suppresses the physical jump-release event after a jump press and releases the held state when disabled or when the active attempt pauses or ends.
 - **Quick Restart** is an experimental MISC action. It closes the MyAI window and calls the active PlayLayer reset method.
@@ -57,7 +57,6 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Show Hitboxes** and **Show Hitbox Trail** are experimental MISC visual options. They enable the game's built-in hitbox and hitbox-trail debug rendering callbacks.
 - **Disable Triggers** is an experimental gameplay option in MISC. It blocks trigger activation caused by player contact and can make levels unplayable; it is off by default.
 - **Hide Level Objects** is an experimental MISC visual option. It hides the regular and shader object layers while preserving and restoring their prior visibility.
-- **No Color Triggers**, **No Player Control Triggers**, **No Move Triggers** and **No Rotate Triggers** are experimental MISC trigger filters. They block their corresponding handlers only in the active PlayLayer and can change level behavior significantly.
 - **Speedhack** is an experimental player option. It scales `GJBaseGameLayer::update` for the active PlayLayer, with persistent 1.0x, 1.25x, 1.5x, 2.0x and 3.0x settings. The multiplier is not applied to the editor or menus. Music pitch synchronization is not implemented yet.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
@@ -94,6 +93,10 @@ Install the resulting `.geode` file through Geode's mod installation UI. Do not 
 - `resources` — UI assets
 - `tests` — offline tests
 - `.github/workflows` — CI build
+
+## Trigger filters
+
+The TRIGGERS category contains optional filters for SFX, song, item, object rotation, color, player-control, move, rotate, timer, event-link, keyframe, group, spawn-group, spawn-object and checkpoint handlers. These filters can disable required level mechanics and are off by default.
 
 ## Compatibility and status
 
