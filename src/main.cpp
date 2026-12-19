@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -3311,29 +3312,33 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         }
 
         std::ostringstream out;
-        bool red = hasGameplayCheatEnabled();
-        bool yellow = !red && hasVisualCheatEnabled();
+        bool hasText = false;
+        const bool red = hasGameplayCheatEnabled();
+        const bool yellow = !red && hasVisualCheatEnabled();
 
         if (indicator) {
             const int ruleset = Mod::get()->getSavedValue<int>("ruleset", 0);
             const char* rulesetTag = ruleset == 1 ? "PTR" : ruleset == 2 ? "AREDl" : "LOCAL";
             out << rulesetTag << ": " << (red ? "CHEATS" : yellow ? "VISUAL" : "SAFE");
+            hasText = true;
         }
         if (showFPS) {
-            if (out.tellp() > 0) out << "  |  ";
+            if (hasText) out << "  |  ";
             out << "FPS " << static_cast<int>(m_fields->statusFPS + .5f);
+            hasText = true;
         }
         if (showCPS) {
-            if (out.tellp() > 0) out << "  |  ";
+            if (hasText) out << "  |  ";
             out << "CPS " << static_cast<int>(m_fields->statusCPS + .5f);
+            hasText = true;
         }
         if (showClock) {
-            if (out.tellp() > 0) out << "  |  ";
+            if (hasText) out << "  |  ";
             const int seconds = static_cast<int>(m_fields->statusSessionSeconds);
             out << "TIME " << (seconds / 60) << ":" << (seconds % 60 < 10 ? "0" : "") << (seconds % 60);
         }
 
-        m_fields->statusWidget->setString(out.str());
+        m_fields->statusWidget->setText(out.str());
         m_fields->statusWidget->setColor(red ? ccColor3B{245, 80, 90} :
             yellow ? ccColor3B{245, 190, 65} : ccColor3B{80, 210, 130});
         const auto size = CCDirector::sharedDirector()->getWinSize();
