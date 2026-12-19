@@ -9,6 +9,7 @@
 #include <Geode/ui/TextInput.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstddef>
 #include <iterator>
@@ -34,7 +35,7 @@ namespace {
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
-        "no-shaders", "no-player-glow",
+        "no-shaders", "no-player-glow", "no-particles", "no-glow",
         "no-wave-trail",
         "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "show-best-run", "show-attempt-counter",
@@ -905,6 +906,8 @@ protected:
     CCMenuItemSpriteExtra* m_noRespawnFlashToggle = nullptr;
     CCMenuItemSpriteExtra* m_noShadersToggle = nullptr;
     CCMenuItemSpriteExtra* m_noPlayerGlowToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noParticlesGlobalToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noGlowGlobalToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideProgressBarToggle = nullptr;
     CCMenuItemSpriteExtra* m_hideInfoLabelToggle = nullptr;
     size_t m_selectedCategory = 0;
@@ -1352,6 +1355,14 @@ protected:
             m_buttonMenu->removeChild(m_noPlayerGlowToggle, true);
             m_noPlayerGlowToggle = nullptr;
         }
+        if (m_noParticlesGlobalToggle) {
+            m_buttonMenu->removeChild(m_noParticlesGlobalToggle, true);
+            m_noParticlesGlobalToggle = nullptr;
+        }
+        if (m_noGlowGlobalToggle) {
+            m_buttonMenu->removeChild(m_noGlowGlobalToggle, true);
+            m_noGlowGlobalToggle = nullptr;
+        }
         if (m_hideProgressBarToggle) {
             m_buttonMenu->removeChild(m_hideProgressBarToggle, true);
             m_hideProgressBarToggle = nullptr;
@@ -1490,7 +1501,7 @@ protected:
             );
             if (button) {
                 m_noRespawnFlashToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -416.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -220.f});
             }
         }
 
@@ -1503,7 +1514,7 @@ protected:
             );
             if (button) {
                 m_noShadersToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -416.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -248.f});
             }
         }
 
@@ -1516,7 +1527,33 @@ protected:
             );
             if (button) {
                 m_noPlayerGlowToggle = button;
-                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -416.f});
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -276.f});
+            }
+        }
+
+        const bool noParticlesGlobal = Mod::get()->getSavedValue<bool>("no-particles", false);
+        auto particlesGlobalSprite = ButtonSprite::create(noParticlesGlobal ? "NO PARTICLES: ON" : "NO PARTICLES: OFF");
+        if (particlesGlobalSprite) {
+            particlesGlobalSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                particlesGlobalSprite, this, menu_selector(FeaturePopup::onToggleNoParticlesGlobal)
+            );
+            if (button) {
+                m_noParticlesGlobalToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {25.f, -304.f});
+            }
+        }
+
+        const bool noGlowGlobal = Mod::get()->getSavedValue<bool>("no-glow", false);
+        auto glowGlobalSprite = ButtonSprite::create(noGlowGlobal ? "NO GLOW: ON" : "NO GLOW: OFF");
+        if (glowGlobalSprite) {
+            glowGlobalSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                glowGlobalSprite, this, menu_selector(FeaturePopup::onToggleNoGlowGlobal)
+            );
+            if (button) {
+                m_noGlowGlobalToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -304.f});
             }
         }
 
@@ -2610,6 +2647,18 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoParticlesGlobal(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-particles", false);
+        Mod::get()->setSavedValue<bool>("no-particles", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoGlowGlobal(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-glow", false);
+        Mod::get()->setSavedValue<bool>("no-glow", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoShaders(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-shaders", false);
         Mod::get()->setSavedValue<bool>("no-shaders", !enabled);
@@ -2986,6 +3035,10 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
         bool aboveShaderLayerWasVisible = true;
         bool uiLayerHiddenByMod = false;
         bool uiLayerWasVisible = true;
+        std::array<bool, 20> particleLayersHiddenByMod{};
+        std::array<bool, 20> particleLayersWasVisible{};
+        std::array<bool, 9> glowLayersHiddenByMod{};
+        std::array<bool, 9> glowLayersWasVisible{};
     };
 
     void syncNodeVisibility(
@@ -3057,6 +3110,43 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
             m_fields->uiLayerHiddenByMod,
             m_fields->uiLayerWasVisible
         );
+        static constexpr size_t PARTICLE_LAYER_COUNT = 20;
+        CCNode* particleLayers[PARTICLE_LAYER_COUNT] = {
+            m_particleBlendingLayerT5,
+            m_particleLayerT4, m_particleBlendingLayerT4,
+            m_particleLayerT3, m_particleBlendingLayerT3,
+            m_particleLayerT2, m_particleBlendingLayerT2,
+            m_particleLayerT1, m_particleBlendingLayerT1,
+            m_particleBlendingLayerB0,
+            m_particleLayerB1, m_particleBlendingLayerB1,
+            m_particleLayerB2, m_particleBlendingLayerB2,
+            m_particleLayerB3, m_particleBlendingLayerB3,
+            m_particleLayerB4, m_particleBlendingLayerB4,
+            m_particleLayerB5, m_particleBlendingLayerB5
+        };
+        const bool hideParticles = Mod::get()->getSavedValue<bool>("no-particles", false);
+        for (size_t i = 0; i < PARTICLE_LAYER_COUNT; ++i) {
+            syncNodeVisibility(
+                particleLayers[i], hideParticles,
+                m_fields->particleLayersHiddenByMod[i],
+                m_fields->particleLayersWasVisible[i]
+            );
+        }
+
+        static constexpr size_t GLOW_LAYER_COUNT = 9;
+        CCNode* glowLayers[GLOW_LAYER_COUNT] = {
+            m_glowLayerT4, m_glowLayerT3, m_glowLayerT2, m_glowLayerT1,
+            m_glowLayerB1, m_glowLayerB2, m_glowLayerB3, m_glowLayerB4, m_glowLayerB5
+        };
+        const bool hideGlow = Mod::get()->getSavedValue<bool>("no-glow", false);
+        for (size_t i = 0; i < GLOW_LAYER_COUNT; ++i) {
+            syncNodeVisibility(
+                glowLayers[i], hideGlow,
+                m_fields->glowLayersHiddenByMod[i],
+                m_fields->glowLayersWasVisible[i]
+            );
+        }
+
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {

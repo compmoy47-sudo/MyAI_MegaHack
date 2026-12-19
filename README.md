@@ -40,6 +40,8 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **No Respawn Flash** is an experimental visual option. It suppresses the player's spawn/respawn effect method; the exact appearance depends on the game's spawn path.
 - **No Shaders** is an experimental visual option. It hides the in-shader and above-shader level object layers while leaving the regular object layer visible.
 - **No Player Glow** is an experimental visual option. It removes the player's custom glow while enabled; it is not a global shader filter.
+- **No Particles** is an experimental visual option. It hides the game's particle batch layers across its rendered depth tiers; it is broader than Disable Player Particles.
+- **No Glow** is an experimental visual option. It hides the game's glow batch layers across its rendered depth tiers.
 - **Noclip** is an experimental player option. It skips the `PlayLayer::destroyPlayer` death path while enabled, except when there is no player object or the level-end animation has begun. The optional Noclip HUD counter counts death events prevented by this hook; it is not an accuracy estimate.
 - **Freeze Player** is an experimental player option. It pauses the active PlayLayer simulation; it can be switched off through the pause menu.
 - **No Player Rotation** is an experimental player option. It forces the player's sprite rotation to zero while enabled.
@@ -77,7 +79,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **110 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **112 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 
