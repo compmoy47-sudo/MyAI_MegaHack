@@ -1340,10 +1340,8 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         bool visibilityKnown = false;
         bool hiddenByMod = false;
         float baseScale = 1.f;
-        bool scaleKnown = false;
         bool scaleOverrideApplied = false;
         GLubyte baseOpacity = 255;
-        bool opacityKnown = false;
         bool opacityOverrideApplied = false;
     };
 
@@ -1359,38 +1357,6 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
 
         m_fields->hiddenByMod = false;
         PlayerObject::setVisible(visible);
-    }
-
-    void setScale(float scale) {
-        m_fields->baseScale = scale;
-        m_fields->scaleKnown = true;
-
-        static constexpr float SCALE_FACTORS[] = {
-            1.f, .5f, .75f, 1.25f, 1.5f, 2.f
-        };
-        int level = Mod::get()->getSavedValue<int>("player-scale-level", 0);
-        if (level < 0 || level >= 6) level = 0;
-
-        const float factor = SCALE_FACTORS[level];
-        PlayerObject::setScale(scale * factor);
-        m_fields->scaleOverrideApplied = level != 0;
-    }
-
-    void setOpacity(GLubyte opacity) {
-        m_fields->baseOpacity = opacity;
-        m_fields->opacityKnown = true;
-
-        static constexpr float OPACITY_FACTORS[] = {
-            1.f, .75f, .5f, .25f, 0.f
-        };
-        int level = Mod::get()->getSavedValue<int>("player-opacity-level", 0);
-        if (level < 0 || level >= 5) level = 0;
-
-        const auto adjusted = static_cast<GLubyte>(
-            static_cast<float>(opacity) * OPACITY_FACTORS[level]
-        );
-        PlayerObject::setOpacity(adjusted);
-        m_fields->opacityOverrideApplied = level != 0;
     }
 
     void update(float dt) {
@@ -1419,15 +1385,14 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
             PlayerObject::setRotation(0.f);
         }
 
-        if (!m_fields->scaleKnown) {
-            m_fields->baseScale = this->getScale();
-            m_fields->scaleKnown = true;
-        }
         static constexpr float SCALE_FACTORS[] = {
             1.f, .5f, .75f, 1.25f, 1.5f, 2.f
         };
         int scaleLevel = Mod::get()->getSavedValue<int>("player-scale-level", 0);
         if (scaleLevel < 0 || scaleLevel >= 6) scaleLevel = 0;
+        if (scaleLevel != 0 && !m_fields->scaleOverrideApplied) {
+            m_fields->baseScale = this->getScale();
+        }
         if (scaleLevel != 0) {
             PlayerObject::setScale(m_fields->baseScale * SCALE_FACTORS[scaleLevel]);
             m_fields->scaleOverrideApplied = true;
@@ -1436,21 +1401,23 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
             m_fields->scaleOverrideApplied = false;
         }
 
-        if (!m_fields->opacityKnown) {
-            m_fields->baseOpacity = this->getOpacity();
-            m_fields->opacityKnown = true;
-        }
         static constexpr float OPACITY_FACTORS[] = {
             1.f, .75f, .5f, .25f, 0.f
         };
         int opacityLevel = Mod::get()->getSavedValue<int>("player-opacity-level", 0);
         if (opacityLevel < 0 || opacityLevel >= 5) opacityLevel = 0;
-        if (opacityLevel != 0) {
+        if (this->m_isDead) {
+            // Let the game's own death fade and opacity animation run normally.
+            m_fields->opacityOverrideApplied = false;
+        } else if (opacityLevel != 0 && !m_fields->opacityOverrideApplied) {
+            m_fields->baseOpacity = this->getOpacity();
+        }
+        if (!this->m_isDead && opacityLevel != 0) {
             PlayerObject::setOpacity(static_cast<GLubyte>(
                 static_cast<float>(m_fields->baseOpacity) * OPACITY_FACTORS[opacityLevel]
             ));
             m_fields->opacityOverrideApplied = true;
-        } else if (m_fields->opacityOverrideApplied) {
+        } else if (!this->m_isDead && m_fields->opacityOverrideApplied) {
             PlayerObject::setOpacity(m_fields->baseOpacity);
             m_fields->opacityOverrideApplied = false;
         }
