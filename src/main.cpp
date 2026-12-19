@@ -3386,6 +3386,10 @@ class $modify(MyAI_PlayerObject, PlayerObject) {
         bool scaleOverrideApplied = false;
         GLubyte baseOpacity = 255;
         bool opacityOverrideApplied = false;
+        HardStreak* capturedWaveTrail = nullptr;
+        float originalWavePulseSize = 0.f;
+        bool originalWaveSolid = false;
+        bool waveTrailSettingsCaptured = false;
     };
 
     void setVisible(bool visible) {
