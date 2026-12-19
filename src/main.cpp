@@ -35,7 +35,7 @@ namespace {
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
         "no-wave-trail",
-        "safe-mode", "auto-safe-mode", "no-respawn-flash",
+        "safe-mode", "auto-safe-mode", "no-respawn-flash", "show-level-info",
         "force-low-detail", "freeze-player", "hide-attempt-label",
         "hide-attempts-progress", "hide-background", "hide-death-markers",
         "hide-ground", "hide-ground-1", "hide-ground-2", "hide-info-label",
@@ -497,7 +497,12 @@ protected:
                 addControl(
                     fmt::format("{}: {}", uiText("Session Time", "Время сессии"),
                         Mod::get()->getSavedValue<bool>("show-session-time", false) ? "ON" : "OFF"),
-                    0.f, -5.f, menu_selector(SystemPopup::onToggleSessionTime), .58f
+                    0.f, -55.f, menu_selector(SystemPopup::onToggleSessionTime), .58f
+                );
+                addControl(
+                    fmt::format("{}: {}", uiText("Level Info", "Информация об уровне"),
+                        Mod::get()->getSavedValue<bool>("show-level-info", false) ? "ON" : "OFF"),
+                    0.f, -105.f, menu_selector(SystemPopup::onToggleLevelInfo), .58f
                 );
                 addControl(
                     fmt::format("{}: {}", uiText("Ruleset", "Правила"),
@@ -507,7 +512,7 @@ protected:
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 1 ? "Pointercrate" :
                             Mod::get()->getSavedValue<int>("ruleset", 0) == 2 ? "AREDl" : "Общие"
                         )),
-                    0.f, -55.f, menu_selector(SystemPopup::onCycleRuleset), .58f
+                    0.f, -155.f, menu_selector(SystemPopup::onCycleRuleset), .58f
                 );
                 if (m_infoLabel) m_infoLabel->setString(uiText(
                     "Indicator colors are local heuristics, not an official leaderboard validator.",
@@ -741,6 +746,12 @@ public:
     void onToggleNoclipDeaths(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("show-noclip-deaths", false);
         Mod::get()->setSavedValue<bool>("show-noclip-deaths", !enabled);
+        refreshPage();
+    }
+
+    void onToggleLevelInfo(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("show-level-info", false);
+        Mod::get()->setSavedValue<bool>("show-level-info", !enabled);
         refreshPage();
     }
 
@@ -3498,7 +3509,8 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         const bool showCPS = Mod::get()->getSavedValue<bool>("show-cps-counter", false);
         const bool showClock = Mod::get()->getSavedValue<bool>("show-session-time", false);
         const bool showNoclipDeaths = Mod::get()->getSavedValue<bool>("show-noclip-deaths", false);
-        const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths) &&
+        const bool showLevelInfo = Mod::get()->getSavedValue<bool>("show-level-info", false);
+        const bool visible = (indicator || showFPS || showCPS || showClock || showNoclipDeaths || showLevelInfo) &&
             !shouldHideMyAILaunchers();
 
         if (!visible) {
@@ -3544,8 +3556,17 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
         if (showNoclipDeaths) {
             if (hasText) out << "  |  ";
             out << "NOCLIP SAVES " << g_myaiNoclipDeathsAvoided;
+            hasText = true;
+        }
+        if (showLevelInfo && m_level) {
+            if (hasText) out << "  |  ";
+            out << m_level->m_levelName
+                << " | " << m_level->m_creatorName
+                << " | ID " << static_cast<int>(m_level->m_levelID)
+                << " | SONG " << m_level->m_songID;
         }
 
+        m_fields->statusWidget->setMaxWidth(780.f);
         m_fields->statusWidget->setText(out.str());
         m_fields->statusWidget->setColor(red ? ccColor3B{245, 80, 90} :
             yellow ? ccColor3B{245, 190, 65} : ccColor3B{80, 210, 130});

@@ -18,7 +18,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **System settings** include English/Russian labels, dark/light theme, accent palette, font selection, menu scale, background opacity, animation-speed preference, inline feature descriptions, Stream Proof, Hide Menu, manual/automatic Safe Mode and a local ruleset indicator.
 - **Profiles** save and restore the implemented boolean feature toggles plus speed, auto-clicker rate, player scale and opacity across three named slots.
 - **Keybinds** support keyboard bindings for common player/gameplay/BOT actions, including a lock that disables bound hotkeys. F10 restores the launcher when it is hidden. Mouse-button binding is not implemented yet.
-- **Status HUD** can show FPS, CPS, session time and a colored local cheat indicator. The indicator is a local heuristic and does not certify compliance with any leaderboard policy.
+- **Status HUD** can show FPS, CPS, session time, Noclip saves, a colored local cheat indicator and current level metadata (name, author, Level ID and Song ID). The indicator is a local heuristic and does not certify compliance with any leaderboard policy.
 - Feature entries display their actual implementation state. Unimplemented entries cannot be toggled.
 - **No Death Effect** is an experimental gameplay option. Its saved toggle suppresses the player's death-effect method while leaving normal death and level logic intact.
 - **Safe Mode** blocks the active PlayLayer completion method; the level does not complete or reward progress through that path while Safe Mode is active.
