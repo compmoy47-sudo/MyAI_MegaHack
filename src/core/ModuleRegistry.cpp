@@ -51,8 +51,10 @@ namespace myai {
         add("visuals.fps-bypass", "VISUALS", "FPS Bypass", "Adjust the supported frame-rate cap.");
         add("visuals.hide-attempts", "VISUALS", "Hide Attempts / Progress", "Hide attempt and progress labels.", ModuleState::Experimental);
         add("visuals.custom-trail", "VISUALS", "Custom Trail", "Customize the player trail.");
+        add("visuals.disable-player-trail", "VISUALS", "Disable Player Trail", "Suppress creation of the player streak.", ModuleState::Experimental);
         add("visuals.custom-background", "VISUALS", "Custom Background", "Customize the level background.");
         add("visuals.disable-particles", "VISUALS", "Disable Particles / Effects", "Reduce selected visual effects.");
+        add("visuals.disable-player-particles", "VISUALS", "Disable Player Particles", "Suppress player particle emission.", ModuleState::Experimental);
 
         // BOT
         add("bot.auto-clicker", "BOT", "Auto Clicker", "Generate configurable automated input.");

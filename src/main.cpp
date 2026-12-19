@@ -57,6 +57,8 @@ protected:
     CCMenuItemSpriteExtra* m_noclipToggle = nullptr;
     CCMenuItemSpriteExtra* m_speedButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noParticlesToggle = nullptr;
     size_t m_selectedCategory = 0;
 
     bool init() {
@@ -96,7 +98,7 @@ protected:
         if (footer) {
             footer->setScale(.38f);
             footer->setColor({175, 184, 198});
-            m_mainLayer->addChildAtPosition(footer, Anchor::Bottom, {0.f, 12.f});
+            m_mainLayer->addChildAtPosition(footer, Anchor::Bottom, {0.f, 3.f});
         }
 
         for (size_t i = 0; i < CATEGORY_COUNT; ++i) {
@@ -196,7 +198,45 @@ protected:
         if (!toggle) return;
 
         m_hideAttemptsToggle = toggle;
-        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -111.f});
+        m_buttonMenu->addChildAtPosition(toggle, Anchor::Center, {86.f, -82.f});
+    }
+
+    void updateVisualToggles() {
+        if (m_noTrailToggle) {
+            m_buttonMenu->removeChild(m_noTrailToggle, true);
+            m_noTrailToggle = nullptr;
+        }
+        if (m_noParticlesToggle) {
+            m_buttonMenu->removeChild(m_noParticlesToggle, true);
+            m_noParticlesToggle = nullptr;
+        }
+        if (m_selectedCategory != 3) return;
+
+        const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
+        auto trailSprite = ButtonSprite::create(noTrail ? "PLAYER TRAIL: OFF" : "PLAYER TRAIL: ON");
+        if (trailSprite) {
+            trailSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                trailSprite, this, menu_selector(FeaturePopup::onToggleNoTrail)
+            );
+            if (button) {
+                m_noTrailToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -108.f});
+            }
+        }
+
+        const bool noParticles = Mod::get()->getSavedValue<bool>("disable-player-particles", false);
+        auto particlesSprite = ButtonSprite::create(noParticles ? "PLAYER PARTICLES: OFF" : "PLAYER PARTICLES: ON");
+        if (particlesSprite) {
+            particlesSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                particlesSprite, this, menu_selector(FeaturePopup::onToggleNoParticles)
+            );
+            if (button) {
+                m_noParticlesToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -134.f});
+            }
+        }
     }
 
     int getSpeedLevel() {
@@ -278,11 +318,24 @@ protected:
         updateDisableShakeToggle();
         updatePlayerToggles();
         updateHideAttemptsToggle();
+        updateVisualToggles();
     }
 
     void onToggleDisableShake(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("disable-shake", false);
         Mod::get()->setSavedValue<bool>("disable-shake", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoTrail(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
+        Mod::get()->setSavedValue<bool>("disable-player-trail", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoParticles(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("disable-player-particles", false);
+        Mod::get()->setSavedValue<bool>("disable-player-particles", !enabled);
         updateCategory();
     }
 
@@ -337,6 +390,31 @@ public:
 };
 
 class $modify(MyAI_PlayerObject, PlayerObject) {
+    void update(float dt) {
+        PlayerObject::update(dt);
+
+        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
+            this->deactivateStreak(true);
+        }
+    }
+
+    void activateStreak() {
+        if (Mod::get()->getSavedValue<bool>("disable-player-trail", false)) {
+            this->deactivateStreak(true);
+            return;
+        }
+
+        PlayerObject::activateStreak();
+    }
+
+    void addAllParticles() {
+        if (Mod::get()->getSavedValue<bool>("disable-player-particles", false)) {
+            return;
+        }
+
+        PlayerObject::addAllParticles();
+    }
+
     void playDeathEffect() {
         if (Mod::get()->getSavedValue<bool>("no-death-effect", false)) {
             return;
