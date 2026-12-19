@@ -64,6 +64,7 @@ protected:
     CCMenuItemSpriteExtra* m_noRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_hidePlayerToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
     CCMenuItemSpriteExtra* m_instantCompleteButton = nullptr;
     CCMenuItemSpriteExtra* m_hideAttemptsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTrailToggle = nullptr;
@@ -74,18 +75,18 @@ protected:
     size_t m_selectedCategory = 0;
 
     bool init() {
-        if (!Popup::init(460.f, 380.f)) {
+        if (!Popup::init(460.f, 420.f)) {
             return false;
         }
 
         // Draw a consistent dark panel instead of the default bright popup frame.
         m_bgSprite->setVisible(false);
 
-        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 380.f);
+        auto background = CCLayerColor::create(ccColor4B{17, 20, 29, 248}, 460.f, 420.f);
         m_mainLayer->addChildAtPosition(background, Anchor::Center);
         background->setZOrder(-2);
 
-        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 328.f);
+        auto sidebar = CCLayerColor::create(ccColor4B{11, 14, 22, 255}, 126.f, 368.f);
         m_mainLayer->addChildAtPosition(sidebar, Anchor::Left, {63.f, -8.f});
         sidebar->setZOrder(-1);
 
@@ -419,6 +420,10 @@ protected:
             m_buttonMenu->removeChild(m_noGravityToggle, true);
             m_noGravityToggle = nullptr;
         }
+        if (m_noTimeWarpToggle) {
+            m_buttonMenu->removeChild(m_noTimeWarpToggle, true);
+            m_noTimeWarpToggle = nullptr;
+        }
 
         if (m_selectedCategory != 0) return;
 
@@ -505,6 +510,19 @@ protected:
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -174.f});
             }
         }
+
+        const bool noTimeWarp = Mod::get()->getSavedValue<bool>("no-time-warp", false);
+        auto warpSprite = ButtonSprite::create(noTimeWarp ? "TIME WARP: OFF" : "TIME WARP: ON");
+        if (warpSprite) {
+            warpSprite->setScale(.52f);
+            auto button = CCMenuItemSpriteExtra::create(
+                warpSprite, this, menu_selector(FeaturePopup::onToggleNoTimeWarp)
+            );
+            if (button) {
+                m_noTimeWarpToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -180.f});
+            }
+        }
     }
 
     void updateInstantCompleteButton() {
@@ -584,6 +602,12 @@ protected:
     void onToggleAutoRetry(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("auto-retry", false);
         Mod::get()->setSavedValue<bool>("auto-retry", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoTimeWarp(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-time-warp", false);
+        Mod::get()->setSavedValue<bool>("no-time-warp", !enabled);
         updateCategory();
     }
 
@@ -837,6 +861,24 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+    }
+
+    void updateTimeWarp(float timeWarp) {
+        if (Mod::get()->getSavedValue<bool>("no-time-warp", false)) {
+            GJBaseGameLayer::updateTimeWarp(1.f);
+            return;
+        }
+
+        GJBaseGameLayer::updateTimeWarp(timeWarp);
+    }
+
+    void applyTimeWarp(float timeWarp) {
+        if (Mod::get()->getSavedValue<bool>("no-time-warp", false)) {
+            GJBaseGameLayer::applyTimeWarp(1.f);
+            return;
+        }
+
+        GJBaseGameLayer::applyTimeWarp(timeWarp);
     }
 
     void reverseDirection(EffectGameObject* object) {

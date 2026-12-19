@@ -30,6 +30,7 @@ namespace myai {
         add("player.scale", "PLAYER", "Player Scale", "Adjust player size.");
         add("player.no-rotation", "PLAYER", "No Player Rotation", "Keep the player sprite at zero rotation.", ModuleState::Experimental);
         add("player.no-gravity-flip", "PLAYER", "No Gravity Flip", "Block gravity flip triggers.", ModuleState::Experimental);
+        add("player.no-time-warp", "PLAYER", "No Time Warp", "Neutralize time-warp portal multipliers.", ModuleState::Experimental);
         add("player.hide", "PLAYER", "Hide Player", "Hide the player sprite.", ModuleState::Experimental);
 
         // GAMEPLAY
