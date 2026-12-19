@@ -216,6 +216,7 @@ namespace {
     bool hasGameplayCheatEnabled() {
         static constexpr const char* keys[] = {
             "noclip", "freeze-player", "auto-clicker", "hold-jump", "auto-retry",
+            "auto-checkpoint", "auto-practice", "no-respawn-delay",
             "no-gravity-flip", "no-time-warp", "no-mode-portals", "no-teleport",
             "no-gameplay-rotation", "no-dual-mode", "no-reverse", "no-orbs",
             "disable-triggers"
@@ -233,6 +234,8 @@ namespace {
             "hide-progress-bar", "hide-progress-fill", "hide-info-label",
             "hide-death-markers", "disable-player-trail", "disable-player-particles",
             "disable-ghost-effect", "disable-spider-dash-effect", "disable-player-fx",
+            "no-wave-trail", "no-respawn-flash", "no-player-glow", "no-particles",
+            "no-glow", "no-shaders",
             "hide-background", "hide-ground", "hide-ground-1", "hide-ground-2",
             "hide-middleground", "hide-level-objects", "force-low-detail",
             "show-hitboxes", "show-hitbox-trail"
