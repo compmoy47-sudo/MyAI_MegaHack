@@ -69,6 +69,7 @@ protected:
     CCMenuItemSpriteExtra* m_noTeleportToggle = nullptr;
     CCMenuItemSpriteExtra* m_noGameplayRotationToggle = nullptr;
     CCMenuItemSpriteExtra* m_noCameraZoomToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noCameraOffsetToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoClickerRateButton = nullptr;
     CCMenuItemSpriteExtra* m_holdJumpToggle = nullptr;
@@ -374,6 +375,10 @@ protected:
             m_buttonMenu->removeChild(m_noCameraZoomToggle, true);
             m_noCameraZoomToggle = nullptr;
         }
+        if (m_noCameraOffsetToggle) {
+            m_buttonMenu->removeChild(m_noCameraOffsetToggle, true);
+            m_noCameraOffsetToggle = nullptr;
+        }
         if (m_selectedCategory != 3) return;
 
         const bool noTrail = Mod::get()->getSavedValue<bool>("disable-player-trail", false);
@@ -477,6 +482,19 @@ protected:
             if (button) {
                 m_noCameraZoomToggle = button;
                 m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -220.f});
+            }
+        }
+
+        const bool noOffset = Mod::get()->getSavedValue<bool>("no-camera-offset", false);
+        auto offsetSprite = ButtonSprite::create(noOffset ? "CAMERA OFFSET: OFF" : "CAMERA OFFSET: ON");
+        if (offsetSprite) {
+            offsetSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                offsetSprite, this, menu_selector(FeaturePopup::onToggleNoCameraOffset)
+            );
+            if (button) {
+                m_noCameraOffsetToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -246.f});
             }
         }
     }
@@ -901,6 +919,12 @@ protected:
         updateCategory();
     }
 
+    void onToggleNoCameraOffset(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-offset", false);
+        Mod::get()->setSavedValue<bool>("no-camera-offset", !enabled);
+        updateCategory();
+    }
+
     void onToggleNoCameraZoom(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-zoom", false);
         Mod::get()->setSavedValue<bool>("no-camera-zoom", !enabled);
@@ -1244,6 +1268,16 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 
         const float factor = isActivePlayLayer ? SPEED_FACTORS[speedLevel] : 1.0f;
         GJBaseGameLayer::update(dt * factor);
+    }
+
+    void updateCameraOffsetX(float offsetX, float duration, int easingType, float easingRate, int uniqueID, int controlID) {
+        if (Mod::get()->getSavedValue<bool>("no-camera-offset", false)) return;
+        GJBaseGameLayer::updateCameraOffsetX(offsetX, duration, easingType, easingRate, uniqueID, controlID);
+    }
+
+    void updateCameraOffsetY(float offsetY, float duration, int easingType, float easingRate, int uniqueID, int controlID) {
+        if (Mod::get()->getSavedValue<bool>("no-camera-offset", false)) return;
+        GJBaseGameLayer::updateCameraOffsetY(offsetY, duration, easingType, easingRate, uniqueID, controlID);
     }
 
     void teleportPlayer(TeleportPortalObject* object, PlayerObject* player) {

@@ -20,6 +20,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Hide Progress Bar** is an experimental visual option. It hides the progress bar and fill, restoring their prior visibility when disabled.
 - **Hide Info Label** is an experimental visual option. It hides the in-level info label, restoring its prior visibility when disabled.
 - **No Camera Zoom** is an experimental visual option. It blocks camera zoom trigger calls while enabled.
+- **No Camera Offset** is an experimental visual option. It blocks camera X/Y offset trigger calls while enabled.
 - **Disable Player Trail** is an experimental visual option. It suppresses trail activation and deactivates the current player streak while enabled.
 - **Disable Player Particles** is an experimental visual option. It suppresses calls that create the player's particle effects.
 - **Disable Ghost Effect** is an experimental visual option. It suppresses the player's ghost-effect toggle method.
@@ -46,7 +47,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Disable Shake** is an experimental gameplay option. Its toggle suppresses `GJBaseGameLayer::shakeCamera` calls.
 - **No Mirror** is an experimental player option. It blocks `PlayLayer::toggleFlipped` calls while enabled; enable it before a level's mirror portal for predictable results.
 
-The thirty experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
+The thirty-one experimental options and the UI have not yet been verified in a live game session. They remain marked **Experimental** until those tests are completed. All other listed features remain unavailable.
 
 ## Build
 
