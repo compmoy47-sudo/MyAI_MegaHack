@@ -2280,6 +2280,8 @@ protected:
     }
 
     void updateWorldVisibilityToggles() {
+        if (m_selectedCategory != 3) return;
+
         const bool hideBackground = Mod::get()->getSavedValue<bool>("hide-background", false);
         auto backgroundSprite = ButtonSprite::create(hideBackground ? "BACKGROUND: OFF" : "BACKGROUND: ON");
         if (backgroundSprite) {
