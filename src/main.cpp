@@ -30,6 +30,7 @@ using namespace geode::prelude;
 namespace {
     int g_myaiInputClicks = 0;
     unsigned long long g_myaiNoclipDeathsAvoided = 0;
+    int g_myaiStartPosIndex = -1;
 
     enum class MacroMode { Idle, Recording, Playback };
 
@@ -66,6 +67,45 @@ namespace {
 
     auto macroFilePath(int levelId) {
         return Mod::get()->getSaveDir() / "macros" / fmt::format("level-{}.macro", levelId);
+    }
+
+    bool cycleStartPosition(int direction) {
+        auto* layer = PlayLayer::get();
+        if (!layer || !layer->m_isPracticeMode || !layer->m_objects || direction == 0) {
+            return false;
+        }
+
+        std::vector<StartPosObject*> positions;
+        const auto count = layer->m_objects->count();
+        positions.reserve(count);
+
+        for (unsigned int i = 0; i < count; ++i) {
+            auto* object = typeinfo_cast<GameObject*>(layer->m_objects->objectAtIndex(i));
+            if (!object || !object->m_isStartPos) continue;
+
+            if (auto* startPos = typeinfo_cast<StartPosObject*>(object)) {
+                positions.push_back(startPos);
+            }
+        }
+
+        std::sort(positions.begin(), positions.end(),
+            [](StartPosObject* left, StartPosObject* right) {
+                return left->getPositionX() < right->getPositionX();
+            });
+
+        if (positions.empty()) return false;
+
+        if (g_myaiStartPosIndex < 0 ||
+            g_myaiStartPosIndex >= static_cast<int>(positions.size())) {
+            g_myaiStartPosIndex = 0;
+        } else {
+            const int size = static_cast<int>(positions.size());
+            g_myaiStartPosIndex = (g_myaiStartPosIndex + direction + size) % size;
+        }
+
+        layer->switchToStartPosObject(positions[g_myaiStartPosIndex]);
+        layer->resetLevelFromStart();
+        return true;
     }
 
     bool startMacroRecording() {
@@ -180,7 +220,7 @@ namespace {
 
     static constexpr const char* PROFILE_BOOL_KEYS[] = {
         "auto-checkpoint", "auto-clicker", "auto-retry", "auto-practice",
-        "jump-hack",
+        "jump-hack", "startpos-switcher",
         "practice-music-sync",
         "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
@@ -238,6 +278,8 @@ namespace {
             result.push_back({"instant-complete", "Instant Complete"});
             result.push_back({"quick-restart", "Quick Restart"});
             result.push_back({"uncomplete-level", "Uncomplete Level"});
+            result.push_back({"startpos-prev", "Previous StartPos"});
+            result.push_back({"startpos-next", "Next StartPos"});
             result.push_back({"macro-record", "Record Macro"});
             result.push_back({"macro-playback", "Macro Playback"});
             result.push_back({"macro-stop", "Stop Macro"});
@@ -461,6 +503,8 @@ namespace {
             }
             return;
         }
+        if (key == "startpos-prev") { cycleStartPosition(-1); return; }
+        if (key == "startpos-next") { cycleStartPosition(1); return; }
         if (key == "macro-record") { startMacroRecording(); return; }
         if (key == "macro-playback") { startMacroPlayback(); return; }
         if (key == "macro-stop") { requestMacroStop(); return; }
@@ -1097,6 +1141,7 @@ protected:
     CCMenuItemSpriteExtra* m_noGravityToggle = nullptr;
     CCMenuItemSpriteExtra* m_noTimeWarpToggle = nullptr;
     CCMenuItemSpriteExtra* m_jumpHackToggle = nullptr;
+    CCMenuItemSpriteExtra* m_startPosToggle = nullptr;
     CCMenuItemSpriteExtra* m_noModePortalsToggle = nullptr;
     CCMenuItemSpriteExtra* m_playerScaleButton = nullptr;
     CCMenuItemSpriteExtra* m_playerOpacityButton = nullptr;
@@ -2107,6 +2152,19 @@ protected:
             }
         }
 
+        const bool startPosEnabled = Mod::get()->getSavedValue<bool>("startpos-switcher", false);
+        auto startPosSprite = ButtonSprite::create(startPosEnabled ? "STARTPOS Q/E: ON" : "STARTPOS Q/E: OFF");
+        if (startPosSprite) {
+            startPosSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                startPosSprite, this, menu_selector(FeaturePopup::onToggleStartPosSwitcher)
+            );
+            if (button) {
+                m_startPosToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {145.f, -278.f});
+            }
+        }
+
         const bool jumpHack = Mod::get()->getSavedValue<bool>("jump-hack", false);
         auto jumpSprite = ButtonSprite::create(jumpHack ? "JUMP HACK: ON" : "JUMP HACK: OFF");
         if (jumpSprite) {
@@ -2952,6 +3010,13 @@ protected:
     void onToggleNoTimeWarp(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-time-warp", false);
         Mod::get()->setSavedValue<bool>("no-time-warp", !enabled);
+        updateCategory();
+    }
+
+    void onToggleStartPosSwitcher(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("startpos-switcher", false);
+        Mod::get()->setSavedValue<bool>("startpos-switcher", !enabled);
+        g_myaiStartPosIndex = -1;
         updateCategory();
     }
 
@@ -4187,6 +4252,17 @@ class $modify(MyAI_PlayLayer, PlayLayer) {
     };
 
     void keyDown(enumKeyCodes key, double timestamp) {
+        if (Mod::get()->getSavedValue<bool>("startpos-switcher", false)) {
+            if (key == KEY_Q) {
+                cycleStartPosition(-1);
+                return;
+            }
+            if (key == KEY_E) {
+                cycleStartPosition(1);
+                return;
+            }
+        }
+
         if (key == KEY_F10) {
             Mod::get()->setSavedValue<bool>("hide-menu", false);
             Mod::get()->setSavedValue<bool>("stream-proof", false);

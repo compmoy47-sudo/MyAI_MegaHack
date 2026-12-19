@@ -42,6 +42,7 @@ namespace myai {
         add("gameplay.practice-music", "GAMEPLAY", "Practice Music Sync", "Use the built-in practice music synchronization flag.", ModuleState::Experimental);
         add("gameplay.auto-checkpoint", "GAMEPLAY", "Auto Checkpoint", "Place a checkpoint every five seconds in Practice Mode.", ModuleState::Experimental);
         add("gameplay.auto-practice", "GAMEPLAY", "Auto Practice Mode", "Automatically enable Practice Mode when a level starts.", ModuleState::Experimental);
+        add("gameplay.startpos-switcher", "GAMEPLAY", "StartPos Switcher", "Cycle level StartPos objects by horizontal position with Q/E in Practice Mode.", ModuleState::Experimental);
         add("gameplay.no-respawn-delay", "GAMEPLAY", "No Respawn Delay", "Immediately reset after a death instead of using the delayed reset path.", ModuleState::Experimental);
         add("gameplay.start-position", "GAMEPLAY", "Start Position Switcher", "Manage saved start positions.");
         add("gameplay.hitboxes", "GAMEPLAY", "Show Hitboxes", "Visualize collision bounds.");
