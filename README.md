@@ -52,6 +52,8 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 - **Instant Complete** is an experimental action available from `GAMEPLAY`. It invokes the active PlayLayer's level-completion method; use only in test/local contexts until runtime behaviour is confirmed.
 - **Auto Retry** is an experimental gameplay option. After a player death, it schedules a delayed restart and checks that the setting remains enabled and the same PlayLayer is still active.
 - **Auto Checkpoint** is an experimental gameplay option. It places a checkpoint every five seconds while Practice Mode is active, the player is alive, and the level is not paused.
+- **Auto Practice Mode** is an experimental gameplay option. It enables Practice Mode immediately after the active PlayLayer is initialized.
+- **No Respawn Delay** is an experimental gameplay option. It routes the delayed reset call to an immediate level reset.
 - **No Reverse** is an experimental gameplay option. It blocks reverse-direction trigger calls while enabled.
 - **No Camera Rotation** is an experimental gameplay option. It blocks gameplay screen-rotation trigger calls while enabled.
 - **No Dual Mode** is an experimental gameplay option. It blocks dual-mode activation while allowing the game to turn dual mode off.
@@ -73,7 +75,7 @@ A Windows x64 Geometry Dash mod built on the Geode SDK.
 
 ## Feature count and verification
 
-The catalogue now contains **106 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
+The catalogue now contains **108 entries**. System settings and profile/keybind services are separate from cheat catalogue entries. Experimental means that a code path and UI control exist; it does not mean that runtime behavior has been verified in Geometry Dash. The Windows CI confirms compilation and packaging only. Each feature still requires live-game testing before it can be marked stable.
 
 ## Build
 

@@ -30,7 +30,8 @@ namespace {
     static constexpr size_t CATEGORY_COUNT = sizeof(CATEGORIES) / sizeof(CATEGORIES[0]);
 
     static constexpr const char* PROFILE_BOOL_KEYS[] = {
-        "auto-checkpoint", "auto-clicker", "auto-retry", "disable-ghost-effect",
+        "auto-checkpoint", "auto-clicker", "auto-retry", "auto-practice",
+        "no-respawn-delay", "disable-ghost-effect",
         "disable-player-fx", "disable-player-particles", "disable-player-trail",
         "disable-shake", "disable-spider-dash-effect", "disable-triggers",
         "no-wave-trail",
@@ -836,6 +837,8 @@ protected:
     CCMenuItemSpriteExtra* m_noMoveTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_noRotateTriggersToggle = nullptr;
     CCMenuItemSpriteExtra* m_autoCheckpointToggle = nullptr;
+    CCMenuItemSpriteExtra* m_autoPracticeToggle = nullptr;
+    CCMenuItemSpriteExtra* m_noRespawnDelayToggle = nullptr;
     CCMenuItemSpriteExtra* m_noOrbsToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSfxToggle = nullptr;
     CCMenuItemSpriteExtra* m_noSongToggle = nullptr;
@@ -2057,6 +2060,44 @@ protected:
 
     }
 
+    void updateLevelToggles() {
+        if (m_autoPracticeToggle) {
+            m_buttonMenu->removeChild(m_autoPracticeToggle, true);
+            m_autoPracticeToggle = nullptr;
+        }
+        if (m_noRespawnDelayToggle) {
+            m_buttonMenu->removeChild(m_noRespawnDelayToggle, true);
+            m_noRespawnDelayToggle = nullptr;
+        }
+        if (m_selectedCategory != 1) return;
+
+        const bool autoPractice = Mod::get()->getSavedValue<bool>("auto-practice", false);
+        auto practiceSprite = ButtonSprite::create(autoPractice ? "AUTO PRACTICE: ON" : "AUTO PRACTICE: OFF");
+        if (practiceSprite) {
+            practiceSprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                practiceSprite, this, menu_selector(FeaturePopup::onToggleAutoPractice)
+            );
+            if (button) {
+                m_autoPracticeToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -278.f});
+            }
+        }
+
+        const bool noDelay = Mod::get()->getSavedValue<bool>("no-respawn-delay", false);
+        auto delaySprite = ButtonSprite::create(noDelay ? "RESPAWN DELAY: OFF" : "RESPAWN DELAY: ON");
+        if (delaySprite) {
+            delaySprite->setScale(.48f);
+            auto button = CCMenuItemSpriteExtra::create(
+                delaySprite, this, menu_selector(FeaturePopup::onToggleNoRespawnDelay)
+            );
+            if (button) {
+                m_noRespawnDelayToggle = button;
+                m_buttonMenu->addChildAtPosition(button, Anchor::Center, {86.f, -308.f});
+            }
+        }
+    }
+
     void updateCategory() {
         if (m_selectedCategory >= CATEGORY_COUNT) {
             m_selectedCategory = 0;
@@ -2074,6 +2115,7 @@ protected:
         updateDisableShakeToggle();
         updateAutoRetryToggle();
         updateAutoCheckpointToggle();
+        updateLevelToggles();
         updateNoOrbsToggle();
         updateTriggerCheatToggles();
         updateNoReverseToggle();
@@ -2348,6 +2390,18 @@ protected:
     void onToggleNoCameraRotation(CCObject*) {
         const bool enabled = Mod::get()->getSavedValue<bool>("no-camera-rotation", false);
         Mod::get()->setSavedValue<bool>("no-camera-rotation", !enabled);
+        updateCategory();
+    }
+
+    void onToggleAutoPractice(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("auto-practice", false);
+        Mod::get()->setSavedValue<bool>("auto-practice", !enabled);
+        updateCategory();
+    }
+
+    void onToggleNoRespawnDelay(CCObject*) {
+        const bool enabled = Mod::get()->getSavedValue<bool>("no-respawn-delay", false);
+        Mod::get()->setSavedValue<bool>("no-respawn-delay", !enabled);
         updateCategory();
     }
 
@@ -3360,6 +3414,25 @@ class $modify(MyAI_GJBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(MyAI_PlayLayer, PlayLayer) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+
+        if (Mod::get()->getSavedValue<bool>("auto-practice", false)) {
+            this->togglePracticeMode(true);
+        }
+
+        return true;
+    }
+
+    void delayedResetLevel() {
+        if (Mod::get()->getSavedValue<bool>("no-respawn-delay", false)) {
+            this->resetLevel();
+            return;
+        }
+
+        PlayLayer::delayedResetLevel();
+    }
+
     struct Fields {
         Label* statusWidget = nullptr;
         float statusElapsed = 0.f;
